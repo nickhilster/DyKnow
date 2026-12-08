@@ -148,8 +148,13 @@ function createAllowedDyknowPaths(options: {
     DEFAULT_REPO_DIFF_OUTPUT_PATH,
     options.inputPathRelative,
     DEFAULT_AUDIT_LOG_PATH,
-    DEFAULT_STATUS_OUTPUT_PATH,
   ]);
+}
+
+function createAllowedCommitDirtyPaths(
+  allowedStatePaths: ReadonlySet<string>,
+): Set<string> {
+  return new Set([...allowedStatePaths, DEFAULT_STATUS_OUTPUT_PATH]);
 }
 
 async function pathExists(path: string) {
@@ -185,9 +190,10 @@ export async function createCommitResult(options: {
   );
   const inputPathRelative = formatRelativePath(rootPath, inputPath);
   const allowedStatePaths = createAllowedDyknowPaths({ inputPathRelative });
+  const allowedDirtyPaths = createAllowedCommitDirtyPaths(allowedStatePaths);
   let snapshotText: string;
 
-  await ensureCommitableWorktree(rootPath, allowedStatePaths);
+  await ensureCommitableWorktree(rootPath, allowedDirtyPaths);
 
   try {
     snapshotText = await readFile(inputPath, "utf8");

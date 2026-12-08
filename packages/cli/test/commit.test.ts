@@ -529,7 +529,7 @@ describe("dyknow commit", () => {
     expect(exitCode).toBe(0);
     expect(stderr).toEqual([]);
     expect(stdout[0]).toContain("Applied 1 approved update proposal(s)");
-    expect(status).toBe("");
+    expect(status).toBe("?? dyknow-progress-status.html");
     expect(committedFiles).toContain("dyknow.config.json");
     expect(committedFiles).toContain(DYKNOW_CONFIG_SCHEMA_FILE_NAME);
     expect(committedFiles).toContain("docs/dyknow/.state/repo-map.json");
@@ -537,6 +537,6 @@ describe("dyknow commit", () => {
     expect(committedFiles).toContain(DEFAULT_UPDATE_OUTPUT_PATH);
     expect(committedFiles).toContain("docs/dyknow/.state/audit-log.jsonl");
     expect(committedFiles).toContain("docs/dyknow/product-overview.md");
-    expect(committedFiles).toContain("dyknow-progress-status.html");
+    expect(committedFiles).not.toContain("dyknow-progress-status.html");
   }, 15000);
 });
