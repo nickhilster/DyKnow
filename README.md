@@ -7,7 +7,7 @@ Built with ❤️ by [Teambotics](https://www.teambotics.app)
 DyKnow keeps a company's most important knowledge pages aligned with the latest source material — code, docs, websites, support tickets, product specs. It exists in two complementary forms:
 
 - **DyKnow Cloud** — hosted system that monitors approved external/internal sources.
-- **DyKnow Local** — repo-native CLI, MCP server, and optional VS Code extension that runs inside the customer's environment.
+- **DyKnow Local** — repo-native CLI and MCP server that run inside the customer's environment (see IDE Protocol for editor hookup; the former VS Code extension is deprecated).
 
 This repository contains the founding whitepaper, the documentation wiki in `docs/`, and the TypeScript workspace for DyKnow Local plus an early DyKnow Cloud prototype.
 
@@ -21,9 +21,10 @@ DyKnow is pre-1.0. Nothing is published to npm or the VS Code Marketplace yet, s
 | --- | --- | --- |
 | Local CLI (`dyknow`) | Stable | `init`, `scan`, `diff`, `update`, `review`, `log`, `status`, `commit`, `pr` |
 | MCP server (`dyknow-mcp`) | Stable | The same workflow as 10 MCP tools over stdio |
-| VS Code extension | Stable, run from source | Tree views and inline review actions on top of the CLI |
-| DyKnow Cloud (`cloud-api`, `cloud-web`, `dyknow cloud-sync`) | Early prototype | Local-only control plane with seeded data and a demo login. Not for deployment. |
+| VS Code extension | **Deprecated** — see IDE Protocol | Former tree views and inline review actions; replaced by file/CLI/MCP/HTML protocol. Source remains in `packages/vscode-extension/` for reference only. |
+| DyKnow Cloud (`cloud-api`, `cloud-web`, `dyknow cloud-sync`) | Early prototype | Local-only control plane with seeded data and a demo login. Not for deployment. **Warning: demo password hard-coded, see below.** |
 | Phase 3 demo (`dyknow demo-smoke`, `docs/phase3-*`) | Early | Scaffolding for a recorded demo |
+| IDE Protocol (`IDE-PROTOCOL.md`) | Draft approved 2026-12-08 | File/CLI/MCP/HTML contract for any editor (Zed reference). Replaces editor-specific APIs. |
 
 "Stable" means covered by tests and by CI on Linux, macOS and Windows. Commands, flags and file formats can still change before 1.0.
 
@@ -99,19 +100,13 @@ For other clients, use the same command and set the server's working directory t
 
 Calling `node` with the full path behaves the same on every OS, unlike the npm command shims. On Windows, write the path as `C:/path/to/DyKnow/...` or escape the backslashes in JSON.
 
-### 4. Run the VS Code extension
+### 4. Try the Cloud prototype (early)
 
-The extension adds DyKnow views and inline review actions. It runs the CLI from this checkout, so launch it from here instead of installing a `.vsix`:
-
-```bash
-code --extensionDevelopmentPath=/path/to/DyKnow/packages/vscode-extension /path/to/your-repo
-```
-
-This opens an Extension Development Host window with DyKnow loaded. The extension activates in workspaces that contain `dyknow.config.json`, so run `dyknow init` there first. A standalone `.vsix` install isn't supported yet: the packaged extension looks for the CLI relative to its own folder, which only works inside a DyKnow checkout.
+> **Deprecated: VS Code extension.** The former `packages/vscode-extension` is deprecated per the IDE Protocol (`IDE-PROTOCOL.md`). Editors now integrate via files/CLI/MCP/HTML — no editor API. The source remains for reference; build it manually with `npm run build --workspace=packages/vscode-extension` if needed.
 
 ### Try the Cloud prototype (early)
 
-DyKnow Cloud here is an early, local-only prototype of the hosted control plane. It uses seeded demo data, a single hard-coded demo password and a JSON file under `packages/cloud-api/.local/`. Don't expose it to a network. After building, start the API and the web UI in two separate terminals, since both keep running:
+DyKnow Cloud here is an early, local-only prototype of the hosted control plane. It uses seeded demo data, **a single hard-coded demo password `dyknow-demo` (see Warning below)**, and a JSON file under `packages/cloud-api/.local/`. **Do not expose it to a network or reuse the password anywhere else.** After building, start the API and the web UI in two separate terminals, since both keep running:
 
 ```bash
 # Terminal 1: API on http://127.0.0.1:4180
@@ -128,6 +123,8 @@ Sign in as `nick@example.com` with the password `dyknow-demo`. To push Local res
 ```bash
 dyknow cloud-sync --workspace dyknow-marketing --password dyknow-demo
 ```
+
+> **Warning: hard-coded demo credential.** The prototype's only credential is hard-coded in `packages/cloud-api/src/server.ts:DEMO_PASSWORD = "dyknow-demo"`, seeded in the web UI (`packages/cloud-web/src/App.tsx: useState("dyknow-demo")`), and echoed in `README.md`, tests (`packages/cloud-api/test/server.test.ts`, `packages/app/test/cloud-sync-service.test.ts`), and `dyknow cloud-sync` examples. **Locations:** `packages/cloud-api/src/server.ts:34`, `packages/cloud-web/src/App.tsx:136`, `README.md:126,129`, `packages/cloud-api/test/server.test.ts:47,98`, `packages/app/test/cloud-sync-service.test.ts:104,164`. This is a local-only demo login, not a security boundary. Do not deploy, do not reuse the password, and do not treat this as an invented auth system — no new auth is introduced here per brief.
 
 ## Development
 
@@ -162,12 +159,12 @@ CI runs all of these on Linux, macOS and Windows. See [CONTRIBUTING.md](CONTRIBU
 ├── packages/
 │   ├── app/                        Shared DyKnow Local application services reused across surfaces.
 │   ├── cli/                        Bootstrap DyKnow Local CLI package.
-│   ├── cloud-api/                  Early Cloud prototype: local HTTP API with demo auth.
+│   ├── cloud-api/                  Early Cloud prototype: local HTTP API with demo auth (hard-coded `dyknow-demo` — see Warning above).
 │   ├── cloud-shared/               Contracts shared by the Cloud API, web UI and cloud-sync.
 │   ├── cloud-web/                  Early Cloud prototype: React dashboard (Vite).
 │   ├── core/                       Shared engine contracts and config validation.
 │   ├── mcp-server/                 Stdio MCP server for agent-native IDE and desktop clients.
-│   └── vscode-extension/           Optional VS Code client surface.
+│   └── vscode-extension/           **Deprecated** per IDE Protocol — retained for reference only (build manually).
 ├── scripts/
 │   └── quickstart-smoke.mjs        Runs the README quick start against a throwaway repo (CI).
 ├── tsconfig.base.json              Shared TypeScript compiler settings.
@@ -209,8 +206,8 @@ The current implementation slice uses:
 - **`packages/app`** for reusable DyKnow Local orchestration shared by the CLI and MCP server, including audit/log reporting.
 - **`packages/cli`** for the DyKnow Local CLI package with working `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow cloud-sync`, `dyknow commit`, and `dyknow pr` commands.
 - **`packages/mcp-server`** for the stdio MCP surface, now covering `scan`, `diff`, `update`, `list_proposals`, `get_proposal`, `review_proposal`, `log`, `status`, `commit`, and `open_pr`.
-- **`packages/vscode-extension`** for the optional editor client, now backed by focused automated tests for CLI command wiring helpers.
-- **`packages/cloud-api`, `packages/cloud-web`, `packages/cloud-shared`** for the early Cloud control-plane prototype that `dyknow cloud-sync` talks to.
+- **`packages/vscode-extension`** — **deprecated** per IDE Protocol (`IDE-PROTOCOL.md` §5). Source retained for reference; previously the optional editor client, now replaced by file/CLI/MCP/HTML.
+- **`packages/cloud-api`, `packages/cloud-web`, `packages/cloud-shared`** for the early Cloud control-plane prototype that `dyknow cloud-sync` talks to (local-only demo auth `dyknow-demo` — see Warning above).
 - **Biome + Vitest + GitHub Actions** for formatting, linting, tests, and CI.
 
 ## Learn more

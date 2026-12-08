@@ -8,6 +8,15 @@ Format: each release gets a heading with date and a short list of changes groupe
 
 ## [Unreleased]
 
+### Notes
+- No changes since 0.1.0. See `IDE-PROTOCOL.md` for the approved IDE-agnostic protocol.
+
+---
+
+## [0.1.0] — 2026-12-08 — Protocol + bootstrap
+
+> **Release notes:** This release collapses the prior giant `[Unreleased]` into a dated `0.1.0` covering the public bootstrap through the IDE Protocol. Next release will start from a clean `[Unreleased]`.
+
 ### Added
 - `LICENSE` — MIT license for the repository.
 - `CODE_OF_CONDUCT.md`, `SECURITY.md`, and `SUPPORT.md` — baseline community and security docs for the public repo.
