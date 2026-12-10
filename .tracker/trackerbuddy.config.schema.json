@@ -2,11 +2,7 @@
   "$id": "trackerbuddy.config.schema.json",
   "title": "TrackerBuddy project configuration",
   "type": "object",
-  "required": [
-    "productName",
-    "idPrefix",
-    "theme"
-  ],
+  "required": ["productName", "idPrefix", "theme"],
   "properties": {
     "productName": {
       "type": "string"
