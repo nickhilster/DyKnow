@@ -1,0 +1,38 @@
+{
+  "eventVersion": 1,
+  "eventId": "a7301fd560841e1918a74691b3748c83d0595a51ab0e5b33b94a8b858cd77886",
+  "type": "issue.completed",
+  "createdAt": "2026-12-12T14:17:02.045Z",
+  "repository": {
+    "path": "/home/hatch/workspace/dyknow-salvage/public",
+    "name": "public",
+    "idPrefix": "DY"
+  },
+  "issueId": "DY-2",
+  "payload": {
+    "issue": {
+      "id": "DY-2",
+      "title": "Phase 1.5 salvage: read-only monitoring and drift check",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "high",
+      "labels": ["monitoring", "salvage"],
+      "assignee": null,
+      "createdBy": null,
+      "project": "DyKnow",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-12T14:17:01.673Z",
+      "updatedAt": "2026-12-12T14:17:02.045Z",
+      "startedAt": null,
+      "completedAt": "2026-12-12T14:17:02.045Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Why\n\nRecover previously unmerged July 2026 Phase 1.5 monitoring work onto current public main, selectively rather than as a wholesale cherry-pick.\n\n## Ported\n\n- Core monitor: audit-log reading, last-run timestamp, staleness, page metrics, real unreviewed-proposal count from the update-proposal artifact, health report.\n- CLI: `dyknow monitor status|health|alert|config`, with one webhook implementation.\n- Corrected `monitoring` config schema and JSON schema (`stalenessThresholdHours`, not the old misspelling).\n- Core and CLI monitor tests, setup-guide documentation.\n- Read-only drift-check workflow: surfaces and fails on stale or unreviewed knowledge; never commits knowledge.\n\n## Deliberately excluded\n\n- Auto-approval / publish-policy. Monitoring can never approve or publish; source is the authority, hooks propose, a human approves, git holds the official page.\n- Placeholder multi-channel alerting that logged fake success, mock syslog, duplicate webhook code.\n- Line-ending churn and accidental editor files.\n- Workflow defects fixed: no `continue-on-error`, current Node 22, no multiline `GITHUB_OUTPUT`.\n\n## Verification\n\n- Full tests: 222 passed. Lint, typecheck and build pass.\n- Clean temporary-repo exercise: init, monitor status (critical, no audit log), monitor config, monitor health exits 1.\n- Pre-existing CI issue remains separate: Ubuntu/Node 22 `npm audit --audit-level=high` (DY-1). The audit gate was not weakened.",
+      "comments": []
+    }
+  }
+}

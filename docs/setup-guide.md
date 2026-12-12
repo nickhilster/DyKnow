@@ -412,6 +412,25 @@ dyknow cloud-sync
 
 Syncs local repo-map, repo-diff, update-proposal, and event artifacts into the configured DyKnow Cloud control plane.
 
+## Step 9 — Monitor staleness and unreviewed drift
+
+```bash
+dyknow monitor status
+dyknow monitor health
+dyknow monitor config
+dyknow monitor alert [--webhook-url <url>]
+```
+
+`status` prints a JSON health report from the audit log and update-proposal
+artifact. `health` exits non-zero when knowledge is stale or proposals are
+unreviewed, so CI can surface drift. Optional thresholds live under
+`monitoring` in `dyknow.config.json` (`stalenessThresholdHours`,
+`warningThresholdHours`, `criticalThresholdHours`).
+
+Monitoring is read-only. It never approves, commits, or publishes knowledge;
+a human review remains the only approval path. The included drift-check
+workflow follows the same rule.
+
 ## Cross-references
 
 - [Feature Map](feature-map.md) — full command list and VS Code surfaces.

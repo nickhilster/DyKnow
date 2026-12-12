@@ -19,7 +19,7 @@ DyKnow is pre-1.0. Nothing is published to npm or the VS Code Marketplace yet, s
 
 | Surface | Status | What it does |
 | --- | --- | --- |
-| Local CLI (`dyknow`) | Stable | `init`, `scan`, `diff`, `update`, `review`, `log`, `status`, `commit`, `pr` |
+| Local CLI (`dyknow`) | Stable | `init`, `scan`, `diff`, `update`, `review`, `log`, `status`, `monitor`, `commit`, `pr` |
 | MCP server (`dyknow-mcp`) | Stable | The same workflow as 10 MCP tools over stdio |
 | VS Code extension | **Deprecated** — see IDE Protocol | Former tree views and inline review actions; replaced by file/CLI/MCP/HTML protocol. Source remains in `packages/vscode-extension/` for reference only. |
 | DyKnow Cloud (`cloud-api`, `cloud-web`, `dyknow cloud-sync`) | Early prototype | Local-only control plane with seeded data and a demo login. Not for deployment. **Warning: demo password hard-coded, see below.** |

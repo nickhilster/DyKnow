@@ -36,6 +36,13 @@ import {
   parseLogOptions,
   supportsLogSourceFiltering,
 } from "./log.js";
+import {
+  handleMonitorAlert,
+  handleMonitorConfig,
+  handleMonitorHealth,
+  handleMonitorStatus,
+  parseMonitorOptions,
+} from "./monitor.js";
 import { createPrResult, parsePrOptions } from "./pr.js";
 import {
   createInteractiveReviewSession,
@@ -521,6 +528,8 @@ function formatHelp(): string {
     "- dyknow review [--input <path>] [--output <path>] --edit --page <id> (--text <value> | --editor)",
     "- dyknow log [--input <path>] [--limit <count>] [--source <all|committed|runtime>] [--action <all|review|publish>]",
     "- dyknow status [--output <path>]",
+    "- dyknow monitor status|health|config",
+    "- dyknow monitor alert [--webhook-url <url>]",
     "- dyknow commit [--input <path>] [--message <text>] [--allow-high-risk]",
     "- dyknow pr [--input <path>] [--base <branch>] [--branch <name>] [--message <text>] [--title <text>] [--allow-high-risk]",
     "- dyknow cloud-sync [--api <url>] [--email <value>] [--password <value>] [--organization <slug>] [--workspace <slug>]",
@@ -900,6 +909,26 @@ async function handleCloudSync(args: readonly string[], context?: CliContext) {
   }
 }
 
+async function handleMonitor(args: readonly string[], context?: CliContext) {
+  const { cwd, stderr, stdout } = getContext(context);
+  try {
+    const options = parseMonitorOptions(args);
+    const result =
+      options.subcommand === "health"
+        ? await handleMonitorHealth(cwd)
+        : options.subcommand === "alert"
+          ? await handleMonitorAlert(cwd, options.webhookUrl)
+          : options.subcommand === "config"
+            ? await handleMonitorConfig(cwd)
+            : await handleMonitorStatus(cwd);
+    (result.code === 0 ? stdout : stderr)(result.output);
+    return result.code;
+  } catch (error) {
+    stderr(error instanceof Error ? error.message : "Unknown monitor error.");
+    return 1;
+  }
+}
+
 export function formatBootstrapStatus(): string {
   return formatHelp();
 }
@@ -946,6 +975,10 @@ export async function runCli(
 
   if (command === "status") {
     return handleStatus(commandArgs, context);
+  }
+
+  if (command === "monitor") {
+    return handleMonitor(commandArgs, context);
   }
 
   if (command === "pr") {

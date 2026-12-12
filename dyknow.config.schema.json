@@ -122,6 +122,29 @@
         "minLength": 1
       }
     },
+    "cloud": {
+      "type": "object",
+      "default": {},
+      "additionalProperties": false,
+      "properties": {
+        "apiBaseUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "organizationSlug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspaceSlug": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "dependencyPolicy": {
       "type": "object",
       "additionalProperties": false,
@@ -147,6 +170,27 @@
             "minLength": 1,
             "pattern": "^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$"
           }
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stalenessThresholdHours": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 24
+        },
+        "warningThresholdHours": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 12
+        },
+        "criticalThresholdHours": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 36
         }
       }
     }
@@ -203,6 +247,7 @@
       "approvalRequired": true,
       "llmProvider": "local",
       "publishTargets": [],
+      "cloud": {},
       "dependencyPolicy": {
         "allow": [],
         "deny": []

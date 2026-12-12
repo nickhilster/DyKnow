@@ -181,6 +181,15 @@ export function buildDyknowConfigJsonSchema() {
           },
         },
       },
+      monitoring: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          stalenessThresholdHours: { type: "integer", minimum: 1, default: 24 },
+          warningThresholdHours: { type: "integer", minimum: 1, default: 12 },
+          criticalThresholdHours: { type: "integer", minimum: 1, default: 36 },
+        },
+      },
     },
     allOf: [
       {

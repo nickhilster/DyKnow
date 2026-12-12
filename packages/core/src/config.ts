@@ -22,6 +22,12 @@ export const REPO_LOCAL_OUTPUT_PATH_PATTERN =
 export const DEPENDENCY_POLICY_PACKAGE_PATTERN =
   "^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$";
 
+export const MonitoringConfigSchema = z.object({
+  stalenessThresholdHours: z.number().int().positive().default(24),
+  warningThresholdHours: z.number().int().positive().default(12),
+  criticalThresholdHours: z.number().int().positive().default(36),
+});
+
 export const LlmProviderSchema = z.enum(["local", "byo-key", "vendor-hosted"]);
 export const DependencyPolicySchema = z.object({
   allow: z
@@ -72,6 +78,7 @@ export const DyknowConfigSchema = z
       allow: [],
       deny: [],
     }),
+    monitoring: MonitoringConfigSchema.optional(),
   })
   .superRefine((config, ctx) => {
     if (config.mode === "local-only" && config.llmProvider !== "local") {
@@ -169,6 +176,7 @@ export const DyknowConfigSchema = z
 export type LlmProvider = z.infer<typeof LlmProviderSchema>;
 export type DependencyPolicy = z.infer<typeof DependencyPolicySchema>;
 export type CloudConfig = z.infer<typeof CloudConfigSchema>;
+export type MonitoringConfig = z.infer<typeof MonitoringConfigSchema>;
 export type DyknowConfig = z.infer<typeof DyknowConfigSchema>;
 
 export type ValidationResult =

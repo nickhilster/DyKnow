@@ -1,6 +1,7 @@
 export * from "./config.js";
 export * from "./config-schema.js";
 export * from "./contracts.js";
+export * from "./monitor.js";
 export * from "./output-templates.js";
 export * from "./repo-diff.js";
 export * from "./repo-map.js";
