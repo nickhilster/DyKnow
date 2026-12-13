@@ -539,4 +539,33 @@ describe("dyknow commit", () => {
     expect(committedFiles).toContain("docs/dyknow/product-overview.md");
     expect(committedFiles).not.toContain("dyknow-progress-status.html");
   }, 15000);
+
+  it("refuses to commit when a custom status report is an unapproved worktree change", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-commit-custom-status-"));
+    const stderr: string[] = [];
+
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await runGit(root, ["init"]);
+    await runGit(root, ["config", "user.name", "DyKnow Test"]);
+    await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+    await runGit(root, ["add", "README.md"]);
+    await runGit(root, ["commit", "-m", "chore: initial fixture"]);
+    await writeFile(
+      join(root, "custom-status.html"),
+      "<html><body>custom status</body></html>\n",
+      "utf8",
+    );
+
+    const exitCode = await runCli(["commit"], {
+      cwd: root,
+      stderr: (message) => stderr.push(message),
+    });
+    const status = await runGit(root, ["status", "--short"]);
+    const headSubject = await runGit(root, ["log", "-1", "--pretty=%s"]);
+
+    expect(exitCode).toBe(1);
+    expect(stderr[0]).toContain("requires the worktree to be clean");
+    expect(status).toBe("?? custom-status.html");
+    expect(headSubject).toBe("chore: initial fixture");
+  }, 15000);
 });
