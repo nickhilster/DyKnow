@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  UpdateDraftBatchSchema,
   classifyDraftRisk,
   createInitialDyknowConfig,
   createLocalStubUpdateProvider,
@@ -35,6 +36,33 @@ function getPageById(config: InitialConfig, pageId: string) {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+});
+
+describe("update draft batch schema defaults", () => {
+  it("fills telemetry defaults for legacy batches without provider telemetry", () => {
+    const parsed = UpdateDraftBatchSchema.parse({
+      draftedAt: "2026-12-13T12:00:00.000Z",
+      rootPath: "/fixture",
+      configPath: "dyknow.config.json",
+      repoDiffPath: "docs/dyknow/.state/repo-diff.json",
+      outputPath: "docs/dyknow/.state/update-proposals.json",
+      providerId: "local",
+      drafts: [],
+      summary: { affectedPages: 0, draftedProposals: 0 },
+    });
+
+    expect(parsed.providerTelemetry).toEqual({
+      totalAttempts: 0,
+      totalDurationMs: 0,
+      timedOutDrafts: 0,
+      usage: {
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: null,
+      },
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

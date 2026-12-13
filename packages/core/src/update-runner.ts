@@ -42,7 +42,7 @@ export const UpdateProviderTelemetrySchema = z.object({
   attempts: z.number().int().positive().default(1),
   durationMs: z.number().int().nonnegative().default(0),
   timedOut: z.boolean().default(false),
-  usage: UpdateProviderUsageSchema.default({}),
+  usage: UpdateProviderUsageSchema.prefault({}),
 });
 
 export const DEFAULT_UPDATE_OUTPUT_PATH =
@@ -51,7 +51,7 @@ export const DEFAULT_UPDATE_OUTPUT_PATH =
 export const DraftedPageUpdateSchema = z.object({
   affectedPage: AffectedPageSchema,
   proposal: UpdateProposalSchema,
-  providerTelemetry: UpdateProviderTelemetrySchema.default({}),
+  providerTelemetry: UpdateProviderTelemetrySchema.prefault({}),
 });
 
 export const UpdateDraftBatchSummarySchema = z.object({
@@ -63,7 +63,7 @@ export const UpdateDraftBatchTelemetrySchema = z.object({
   totalAttempts: z.number().int().nonnegative().default(0),
   totalDurationMs: z.number().int().nonnegative().default(0),
   timedOutDrafts: z.number().int().nonnegative().default(0),
-  usage: UpdateProviderUsageSchema.default({}),
+  usage: UpdateProviderUsageSchema.prefault({}),
 });
 
 export const UpdateDraftBatchSchema = z.object({
@@ -75,7 +75,7 @@ export const UpdateDraftBatchSchema = z.object({
   providerId: LlmProviderSchema,
   drafts: z.array(DraftedPageUpdateSchema),
   summary: UpdateDraftBatchSummarySchema,
-  providerTelemetry: UpdateDraftBatchTelemetrySchema.default({}),
+  providerTelemetry: UpdateDraftBatchTelemetrySchema.prefault({}),
 });
 
 export type UpdateDraftRequest = z.infer<typeof UpdateDraftRequestSchema>;
