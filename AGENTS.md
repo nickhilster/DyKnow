@@ -4,6 +4,7 @@ purpose: Give coding agents and assistants the minimum context they need to work
 audience: agent
 sources:
   - docs/sources/dyknow_local_whitepaper.md
+  - docs/release-scope.md
   - CLAUDE.md
   - package.json
   - tsconfig.json
@@ -36,17 +37,21 @@ sources:
   - packages/cli/src/scan.ts
   - packages/cli/src/status.ts
   - packages/cli/src/update.ts
-last_reviewed: 2026-09-22
+last_reviewed: 2026-12-13
 confidence: high
 ---
 
 ## Summary
 
-This repository is the working concept, documentation hub, and bootstrap implementation workspace for **DyKnow** — a system for maintaining Dynamic Knowledge Pages that stay synchronized with product, code, docs, and websites. It has two surfaces: DyKnow Cloud (hosted) and DyKnow Local (repo-native).
+This repository is the working concept, documentation hub, and bootstrap implementation workspace for **DyKnow** — a local-first system for maintaining source-backed Dynamic Knowledge Pages. The current product target is DyKnow Local; DyKnow Cloud remains a separate local-only prototype and is not a deployable or released service.
 
 The repo now contains the founding whitepaper, a wiki of source-backed pages, a TypeScript/npm workspace for DyKnow Local shared contracts, a reusable application layer, and working `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow commit`, and `dyknow pr` commands that generate the repo-local config, repo-map and repo-diff snapshots, draft update proposals, persist review decisions, pretty-print recent audit entries across committed and git-local runtime audit files, generate an HTML status report, and publish approved changes into reviewable branches. The repo also now includes a stdio MCP server for agent-native clients across both read and mutation flows.
 
-## Project purpose
+## Release scope and qualification
+
+The initial Local 0.1 boundary and host verification tiers are recorded in [docs/release-scope.md](docs/release-scope.md). Treat Hermes and Codex as first-party connector targets, ChatGPT web as a target gated on its remote/tunnel security and operations design, and other MCP clients as unverified until a dated real-client receipt exists. Dogfood is the final integrated qualification after implementation and per-client tests; do not use it as a substitute for those tests. Do not publish packages, deploy a remote service, submit marketplace listings, or announce a release without separate operator authorization.
+
+## Product purpose
 
 Build a knowledge maintenance system that:
 - Keeps product knowledge aligned with source material.
@@ -91,6 +96,7 @@ Build a knowledge maintenance system that:
     ├── product-overview.md
     ├── feature-map.md
     ├── architecture.md
+    ├── release-scope.md            Initial Local release boundary and connector verification tiers.
     ├── setup-guide.md
     ├── trust-and-security.md
     ├── messaging.md
@@ -171,6 +177,6 @@ The canonical glossary is [docs/glossary.md](docs/glossary.md). When in doubt, u
 ## Known constraints
 
 - No private data should appear in this repo.
-- All product claims must trace to the whitepaper (or a future approved source).
-- Public-facing docs should avoid private workspace URLs and internal customer or repo names unless they are intentionally approved for publication.
-- DyKnow is a concept-stage project; avoid fabricating implementation details that haven't been decided.
+- DyKnow Local is pre-1.0; no package is published yet, and only source-checkout installation is currently documented.
+- DyKnow Cloud code is prototype-only, loopback-bound, and not safe to deploy.
+- All product claims must trace to the whitepaper, the approved release-scope record, or verified implementation/test evidence.

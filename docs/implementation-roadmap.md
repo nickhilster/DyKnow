@@ -5,6 +5,7 @@ audience: mixed
 sources:
   - sources/dyknow_local_whitepaper.md (sections 7, 8, 14, 15, 21)
   - roadmap.md
+  - release-scope.md
   - architecture.md
   - feature-map.md
   - ../package.json
@@ -31,7 +32,7 @@ sources:
   - dyknow/.state/repo-map.json
   - dyknow/.state/repo-diff.json
   - dyknow/.state/update-proposals.json
-last_reviewed: 2026-06-26
+last_reviewed: 2026-12-13
 confidence: medium
 ---
 
@@ -76,7 +77,7 @@ These items underpin every later phase. Land them once; reuse everywhere.
 
 ## Phase 1 — DyKnow Local CLI (MVP 1)
 
-**Strategic goal:** dogfood inside maintainer-owned repos; maintain 5 pages reliably with human approval. See [roadmap.md § Phase 1](roadmap.md).
+**Strategic goal:** stabilize the CLI and shared application/MCP path through continuous unit, contract, and temporary-repository integration checks. The final multi-repository, multi-connector dogfood is reserved for the release gate after all selected hosts have been implemented and individually verified; see [Release Scope](release-scope.md) and DY-21.
 
 ### Config system
 - [x] `dyknow.config.json` JSON Schema.
@@ -138,16 +139,20 @@ These items underpin every later phase. Land them once; reuse everywhere.
 - [x] Setup Guide generator.
 - [x] AGENTS.md generator.
 
-### Dogfood
-- [x] Run DyKnow Local on this docs repo and verify it can maintain its own pages.
-- [ ] Run DyKnow Local on additional maintainer-owned repos and at least one public demo repo.
-- [ ] Collect findings, file issues, iterate.
+### Historical self-hosting check (not final dogfood)
+- [x] DyKnow Local was previously run on this documentation repository as an implementation check. This historical smoke is not the integrated release qualification.
 
-### Quality bar before exiting Phase 1
-- [ ] Detects real changes (>90% precision on a labeled test set).
+### Final integrated dogfood (release gate; DY-21)
+- [ ] Run only after the selected connectors are implemented and pass per-host integration tests.
+- [ ] Use clean disposable repositories and accounts; exercise install → connect → tool discovery → init/scan/diff/update → evidence review → approve/reject/edit → commit/PR → audit/status for each selected host.
+- [ ] Evaluate a labeled drift set, record precision/false positives/false negatives, and report any manual assistance or failures.
+- [ ] Fix blocking findings and rerun affected end-to-end paths before a go/no-go recommendation.
+
+### Release qualification bar
+- [ ] Detects real changes (target >90% precision on a labeled test set; see DY-19/DY-21 for method and release decision).
 - [ ] Never overwrites without proposing a diff.
 - [ ] Never publishes high-risk content without explicit approval.
-- [ ] Survives a `scan → diff → update → review → commit` cycle on each dogfood repo without manual fixup.
+- [ ] CLI/MCP contract and safety tests pass continuously; the final complete cycle across selected connectors is verified only in DY-21.
 
 ---
 

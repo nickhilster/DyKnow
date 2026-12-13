@@ -10,6 +10,7 @@ Catalog of every Dynamic Knowledge Page in this wiki. Keep entries to one line. 
 - [Messaging](messaging.md) — one-liners, positioning, audience-specific pitches.
 - [Roadmap](roadmap.md) — phased build path from internal prototype to commercial pilots.
 - [Implementation Roadmap](implementation-roadmap.md) — task-level checklist for every phase.
+- [DyKnow Local 0.1 Release Scope](release-scope.md) — product boundary and connector verification tiers for the initial Local release.
 
 ## Technical
 

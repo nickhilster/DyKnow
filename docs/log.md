@@ -325,3 +325,5 @@ Do not edit past entries. If an entry is wrong, add a correction entry below it.
 2026-06-29 | create | docs/superpowers/plans/2026-06-29-dyknow-cloud-sprint-1.md | Added the implementation-ordered worker checklist for the first DyKnow Cloud sprint.
 2026-06-29 | update | docs/index.md, docs/roadmap.md, docs/implementation-roadmap.md | Linked the new Cloud Sprint 1 docs and marked Phase 4 as kicked off with a narrow control-plane slice.
 2026-09-22 | update | AGENTS.md | Added the Cloud prototype packages (cloud-api, cloud-shared, cloud-web) to the architecture tree and summary, corrected the npm run build description, and listed the Cloud dev commands.
+2026-12-13 | create | docs/release-scope.md | Defined the DyKnow Local 0.1 scope, connector verification tiers, Cloud/VS Code exclusions, and release gates.
+2026-12-13 | update | Local release scope | Aligned README, product/feature/setup/roadmap/messaging docs and agent context with verified Local-first scope, host qualification, and dogfood-last sequencing.
