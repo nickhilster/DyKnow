@@ -4,13 +4,14 @@ purpose: Explain what DyKnow is, the problem it solves, and how the two product 
 audience: mixed
 sources:
   - sources/dyknow_local_whitepaper.md (sections 1–4, 19, 22)
-last_reviewed: 2026-05-28
+  - release-scope.md
+last_reviewed: 2026-12-13
 confidence: high
 ---
 
 ## Summary
 
-DyKnow is a system for maintaining **Dynamic Knowledge Pages** — fixed-topic, source-backed pages that update as the underlying product, code, or source material changes. It ships in two complementary surfaces: **DyKnow Cloud** (hosted, monitors approved external/internal sources) and **DyKnow Local** (repo-native CLI / VS Code extension that runs where sensitive code already lives).
+DyKnow is a **local-first system** for maintaining Dynamic Knowledge Pages — fixed-topic, source-backed pages that stay aligned with approved source material. The current release target is **DyKnow Local**, a repo-native CLI and MCP server that drafts changes for human review. **DyKnow Cloud** remains a separate future direction with only a local prototype in this repository; it is not a deployable or released service.
 
 ## The problem
 
@@ -29,19 +30,19 @@ Examples of pages: Product Overview, Feature Map, Pricing Logic, API Behavior, S
 
 ## The two surfaces
 
-### DyKnow Cloud
-Hosted product. Connects to approved external/internal sources (websites, CMS, Notion, Confluence, Linear, Zendesk, Slack channels, Figma, etc.), monitors changes, detects stale pages, drafts source-backed updates, and routes them through human approval. Best for teams willing to integrate at the knowledge layer.
-
 ### DyKnow Local
-Repo-native. Runs as a CLI, VS Code extension, GitHub Action, GitLab pipeline, or self-hosted service. Scans approved files (READMEs, docs folders, OpenAPI specs, route files, config) and maintains markdown pages and agent-context files inside the customer's environment. Best for organizations that won't send private code to an external SaaS.
+Repo-native product in the current implementation: a CLI and stdio MCP server that scan explicitly configured files, surface affected knowledge pages, draft source-backed proposals, and route changes through human review. Source content stays in the customer's repository unless a separately configured provider or remote connector is used. The VS Code extension is deprecated; editors integrate through files, CLI, MCP, and HTML.
 
-The two surfaces share conceptual logic — source maps, page definitions, update reasoning, confidence scoring, review workflow, output templates, audit trails — and differ only in deployment environment.
+### DyKnow Cloud
+A separate future hosted product direction for monitoring approved external/internal sources. This repository contains only a local-only prototype with seeded data and demo credentials. It is not deployable, is not part of DyKnow Local 0.1, and its planned source connectors must not be described as shipped.
+
+These surfaces share conceptual logic — source maps, page definitions, update reasoning, review workflow, output templates, and audit trails — but differ in deployment, permissions, and data flow; they are not interchangeable connectors.
 
 ## Who DyKnow is for
 
-- **Cloud**: SaaS startups, agencies managing client sites, AI product companies, developer tool companies, support-heavy services, education platforms.
-- **Local**: AI-native startups, dev-tool companies, OSS maintainers, teams using AI coding agents, security-sensitive teams, internal platform teams.
-- **Early dogfood**: maintainer-owned repos and first-party product surfaces before wider pilots.
+- **DyKnow Local (current release target)**: OSS maintainers, developer-tool teams, and AI-native teams that want repository-local, reviewable knowledge updates.
+- **DyKnow Cloud (future direction)**: teams that need approved external-source monitoring; it is not a current deployable offering.
+- **Early dogfood**: maintainer-owned repositories and disposable public fixtures before wider release.
 
 ## Why now
 
@@ -49,6 +50,7 @@ As AI agents become part of product development, customer support, sales, and on
 
 ## Cross-references
 
+- [Release Scope](release-scope.md) — the initial Local release boundary and connector verification status.
 - [Feature Map](feature-map.md) — full feature inventory.
 - [Architecture](architecture.md) — how Cloud and Local are built.
 - [Trust and Security](trust-and-security.md) — the trust model that makes adoption possible.

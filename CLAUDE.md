@@ -97,7 +97,7 @@ High-risk claims require a human reviewer. Mark them clearly in the diff.
 
 ## 7. Project-specific knowledge
 
-- DyKnow's founding source of truth is [docs/sources/dyknow_local_whitepaper.md](docs/sources/dyknow_local_whitepaper.md). All product claims should trace back to it until additional sources are added.
-- DyKnow has two product surfaces: **Cloud** and **Local**. Most pages need to address both unless explicitly scoped.
-- Prefer generic public examples in synthesized docs. Do not copy private workspace links or internal customer or repo names into public-facing pages unless they are intentionally approved for publication.
+- DyKnow's founding source of truth is [docs/sources/dyknow_local_whitepaper.md](docs/sources/dyknow_local_whitepaper.md) for product concepts. Use [docs/release-scope.md](docs/release-scope.md) for the operator-approved Local 0.1 boundary, and current source code/tests for shipped behavior; do not present a planned feature as implemented.
+- DyKnow's broader product direction includes Cloud and Local. The current release target is Local; Cloud remains a local-only prototype and should be mentioned only where relevant. Public pages should prioritize Local rather than forcing equal Cloud coverage.
+- Prefer generic public examples. Do not copy private workspace links or internal customer or repo names into public-facing pages unless they are intentionally approved for publication.
 - See [AGENTS.md](AGENTS.md) for general agent context (project purpose, conventions, do-not-touch).

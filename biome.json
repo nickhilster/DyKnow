@@ -2,7 +2,12 @@
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "files": {
     "ignoreUnknown": true,
-    "ignore": ["**/dist/**", ".vscode/**", "docs/dyknow/.state/**"]
+    "ignore": [
+      "**/dist/**",
+      ".vscode/**",
+      "docs/dyknow/.state/**",
+      ".tracker/events/**"
+    ]
   },
   "formatter": {
     "indentStyle": "space"

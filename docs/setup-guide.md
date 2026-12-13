@@ -26,7 +26,8 @@ sources:
   - ../packages/core/src/config.ts
   - ../packages/core/src/update-runner.ts
   - dyknow/.state/repo-map.json
-last_reviewed: 2026-06-26
+  - release-scope.md
+last_reviewed: 2026-12-13
 confidence: medium
 ---
 

@@ -4,25 +4,26 @@ Built with ❤️ by [Teambotics](https://www.teambotics.app)
 
 **Source-aligned knowledge maintenance for humans, teams, and AI agents.**
 
-DyKnow keeps a company's most important knowledge pages aligned with the latest source material — code, docs, websites, support tickets, product specs. It exists in two complementary forms:
+DyKnow Local keeps repo-native product documentation and agent context aligned with approved source files. It detects changes, drafts source-backed proposals, and lets a human review and approve every publication.
 
-- **DyKnow Cloud** — hosted system that monitors approved external/internal sources.
-- **DyKnow Local** — repo-native CLI and MCP server that run inside the customer's environment (see IDE Protocol for editor hookup; the former VS Code extension is deprecated).
+This repository contains the DyKnow Local CLI and stdio MCP server, the implementation workspace, and the documentation wiki. **DyKnow Cloud is a separate early prototype** and is not part of the initial Local release.
 
-This repository contains the founding whitepaper, the documentation wiki in `docs/`, and the TypeScript workspace for DyKnow Local plus an early DyKnow Cloud prototype.
+- **DyKnow Local** — primary release path: CLI + MCP running in the customer's repository and environment.
+- **DyKnow Cloud** — early, local-only prototype; not a deployable service and not included in Local 0.1.
 
 DyKnow is released under the MIT license. Private planning workspaces and internal-only repo names are intentionally excluded from the synthesized docs in this public repository.
 
 ## Status
 
-DyKnow is pre-1.0. Nothing is published to npm or the VS Code Marketplace yet, so everything below runs from a clone of this repository.
+DyKnow is pre-1.0. No npm package is published yet; the current install path is from this source checkout. Client compatibility is being verified host by host before any release claim.
 
 | Surface | Status | What it does |
 | --- | --- | --- |
-| Local CLI (`dyknow`) | Stable | `init`, `scan`, `diff`, `update`, `review`, `log`, `status`, `monitor`, `commit`, `pr` |
-| MCP server (`dyknow-mcp`) | Stable | The same workflow as 10 MCP tools over stdio |
-| VS Code extension | **Deprecated** — see IDE Protocol | Former tree views and inline review actions; replaced by file/CLI/MCP/HTML protocol. Source remains in `packages/vscode-extension/` for reference only. |
-| DyKnow Cloud (`cloud-api`, `cloud-web`, `dyknow cloud-sync`) | Early prototype | Local-only control plane with seeded data and a demo login. Not for deployment. **Warning: demo password hard-coded, see below.** |
+| Local CLI (`dyknow`) | Pre-1.0; implemented | `init`, `scan`, `diff`, `update`, `review`, `log`, `status`, `monitor`, `commit`, `pr` |
+| MCP server (`dyknow-mcp`) | Pre-1.0; implemented | Ten stdio tools over the shared Local application layer |
+| Host connectors | **Not yet release-verified** | Hermes and Codex are first-party targets; ChatGPT web requires a separate remote/tunnel path; other clients remain unverified until tested |
+| VS Code extension | **Deprecated** — see IDE Protocol | Source retained for reference; the initial release uses files/CLI/MCP/HTML instead |
+| DyKnow Cloud (`cloud-api`, `cloud-web`, `dyknow cloud-sync`) | Early prototype | Loopback-only control-plane prototype with seeded data and demo credentials. Not for deployment. **Warning: hard-coded demo password, see below.** |
 | Phase 3 demo (`dyknow demo-smoke`, `docs/phase3-*`) | Early | Scaffolding for a recorded demo |
 | IDE Protocol (`IDE-PROTOCOL.md`) | Draft approved 2026-12-08 | File/CLI/MCP/HTML contract for any editor (Zed reference). Replaces editor-specific APIs. |
 
@@ -76,7 +77,7 @@ dyknow commit                # apply the approved proposals as one commit
 
 ### 3. Connect an MCP client
 
-`dyknow-mcp` exposes the workflow as MCP tools over stdio: `dyknow_scan`, `dyknow_diff`, `dyknow_update`, `dyknow_list_proposals`, `dyknow_get_proposal`, `dyknow_review_proposal`, `dyknow_log`, `dyknow_status`, `dyknow_commit` and `dyknow_open_pr`. The server acts on the repository in its working directory.
+`dyknow-mcp` exposes the workflow as ten MCP tools over local stdio and acts on the repository in its working directory. This direct-from-checkout example is a setup shape, not a release verification receipt; only hosts with dated install and safety tests will be called supported. **ChatGPT web is not connected by this local stdio configuration** and remains a separate remote/tunnel implementation target.
 
 With Claude Code, run this from your repository:
 
@@ -100,11 +101,7 @@ For other clients, use the same command and set the server's working directory t
 
 Calling `node` with the full path behaves the same on every OS, unlike the npm command shims. On Windows, write the path as `C:/path/to/DyKnow/...` or escape the backslashes in JSON.
 
-### 4. Try the Cloud prototype (early)
-
-> **Deprecated: VS Code extension.** The former `packages/vscode-extension` is deprecated per the IDE Protocol (`IDE-PROTOCOL.md`). Editors now integrate via files/CLI/MCP/HTML — no editor API. The source remains for reference; build it manually with `npm run build --workspace=packages/vscode-extension` if needed.
-
-### Try the Cloud prototype (early)
+### Cloud prototype (local-only; not part of Local 0.1)
 
 DyKnow Cloud here is an early, local-only prototype of the hosted control plane. It uses seeded demo data, **a single hard-coded demo password `dyknow-demo` (see Warning below)**, and a JSON file under `packages/cloud-api/.local/`. **Do not expose it to a network or reuse the password anywhere else.** After building, start the API and the web UI in two separate terminals, since both keep running:
 
@@ -212,8 +209,8 @@ The current implementation slice uses:
 
 ## Learn more
 
-- Reading: start with [docs/product-overview.md](docs/product-overview.md) then [docs/feature-map.md](docs/feature-map.md).
-- Building: read [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md).
+- Reading: start with [docs/product-overview.md](docs/product-overview.md), then [docs/feature-map.md](docs/feature-map.md) and [docs/release-scope.md](docs/release-scope.md).
+- Building: read [docs/architecture.md](docs/architecture.md), [IDE-PROTOCOL.md](IDE-PROTOCOL.md), and [docs/roadmap.md](docs/roadmap.md).
 - Maintaining these docs (as a human or LLM): read [CLAUDE.md](CLAUDE.md).
 
 ## Command reference

@@ -22,7 +22,8 @@ sources:
   - ../packages/core/src/repo-diff.ts
   - ../packages/core/src/update-runner.ts
   - dyknow/.state/repo-map.json
-last_reviewed: 2026-06-26
+  - release-scope.md
+last_reviewed: 2026-12-13
 confidence: high
 ---
 
@@ -30,9 +31,11 @@ confidence: high
 
 This page lists what DyKnow does, separated by surface. For *why* and *how*, see [Product Overview](product-overview.md) and [Architecture](architecture.md).
 
-## DyKnow Cloud
+## DyKnow Cloud (future direction; prototype only)
 
-### Source connectors
+The Cloud connector inventory below describes future product categories, not shipped integrations. The current repository's Cloud packages are loopback-only prototype code with seeded data and demo credentials; do not deploy them or claim these connectors are available.
+
+### Planned source connector categories
 
 | Category | Connectors |
 |---|---|
@@ -59,7 +62,7 @@ Slack/Teams/Discord must be scoped to specific channels (e.g., `product-updates`
 
 ### Forms
 
-CLI, VS Code extension, GitHub Action, GitLab CI job, Bitbucket pipeline, local desktop app, self-hosted internal service. Likely early forms: CLI, VS Code extension, GitHub/GitLab PR workflow.
+**Currently implemented:** repo-native CLI and stdio MCP server. **Not implemented as part of Local 0.1:** VS Code extension (deprecated), GitHub Action, GitLab/Bitbucket pipeline, desktop app, or self-hosted service. See [Release Scope](release-scope.md) for connector gates.
 
 ### What it scans (when permitted)
 

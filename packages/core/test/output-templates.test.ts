@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   OUTPUT_TEMPLATE_REGISTRY,
+  OutputTemplateSchema,
   OutputTemplateTypeSchema,
   getOutputTemplate,
   listOutputTemplates,
@@ -36,6 +37,40 @@ describe("output template registry", () => {
         `Expected a registered output template for type "${type}"`,
       ).toBe(true);
     }
+  });
+
+  it("validates registered template renderer functions", () => {
+    for (const template of OUTPUT_TEMPLATE_REGISTRY) {
+      expect(OutputTemplateSchema.safeParse(template).success).toBe(true);
+    }
+
+    expect(
+      OutputTemplateSchema.safeParse({
+        type: "markdown-page",
+        description: "Invalid renderer fixture",
+        render: "not a function",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates renderer arguments when the parsed renderer is called", () => {
+    const template = OutputTemplateSchema.parse({
+      type: "markdown-page",
+      description: "Renderer input fixture",
+      render: () => "valid result",
+    });
+
+    expect(() => template.render({} as never)).toThrow();
+  });
+
+  it("validates renderer return values when the parsed renderer is called", () => {
+    const template = OutputTemplateSchema.parse({
+      type: "markdown-page",
+      description: "Renderer return fixture",
+      render: () => 42 as unknown as string,
+    });
+
+    expect(() => template.render(BASE_OPTIONS)).toThrow();
   });
 
   it("has a non-empty description for every entry", () => {

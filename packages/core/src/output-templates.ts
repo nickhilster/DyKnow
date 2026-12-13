@@ -61,10 +61,24 @@ export const PageScaffoldOptionsSchema = z.object({
 
 export type PageScaffoldOptions = z.infer<typeof PageScaffoldOptionsSchema>;
 
+const OutputTemplateRendererSchema = z
+  .custom<(options: PageScaffoldOptions) => string>(
+    (value): value is (options: PageScaffoldOptions) => string =>
+      typeof value === "function",
+  )
+  .transform((renderer) =>
+    z
+      .function({
+        input: [PageScaffoldOptionsSchema],
+        output: z.string(),
+      })
+      .implement(renderer),
+  );
+
 export const OutputTemplateSchema = z.object({
   type: OutputTemplateTypeSchema,
   description: z.string().min(1),
-  render: z.function().args(PageScaffoldOptionsSchema).returns(z.string()),
+  render: OutputTemplateRendererSchema,
 });
 
 export type OutputTemplate = z.infer<typeof OutputTemplateSchema>;

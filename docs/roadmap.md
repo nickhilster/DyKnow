@@ -4,13 +4,14 @@ purpose: Phased build path from internal prototype through commercial pilots.
 audience: mixed
 sources:
   - sources/dyknow_local_whitepaper.md (sections 15, 21)
-last_reviewed: 2026-06-26
+  - release-scope.md
+last_reviewed: 2026-12-13
 confidence: medium
 ---
 
 ## Summary
 
-DyKnow is built in six phases (Phase 0–5), starting with foundational contracts and a CLI dogfooded inside maintainer-owned repos, progressing through a VS Code extension and public demo, and eventually reaching DyKnow Cloud Lite and commercial pilots.
+DyKnow is developed in six strategic phases: stabilize the repo-native Local workflow, verify package and connector paths, then complete final integrated dogfood before any release or commercial expansion. Earlier local smoke checks and component tests are continuous development evidence—not the final dogfood gate.
 
 ## Phase 0 — Foundations
 
@@ -26,9 +27,9 @@ Core contracts, config schema, CI, confidence/risk rubric, output template set, 
 
 ## Phase 1 — DyKnow Local CLI
 
-Status: Repo-local workflow complete and verified (85%) — broader dogfood and quality-bar closure remaining
+Status: Core repo-local workflow implemented; remaining work is tracked in [Release Scope](release-scope.md) and the implementation tickets.
 
-Build DyKnow Local for maintainer-owned repositories and product folders.
+Build DyKnow Local's CLI and shared MCP workflow before adding host-specific delivery paths. Component tests and small local smoke checks continue during development; the final integrated dogfood across DyKnow and selected connectors is a later release gate.
 
 ### Implemented commands
 
@@ -50,9 +51,8 @@ Build DyKnow Local for maintainer-owned repositories and product folders.
 
 ### Remaining
 
-- Broader dogfood across maintainer-owned repos
-- >90% precision change-detection quality bar on a labeled test set
-- End-to-end cycle on each dogfood repo without manual fixup
+- Labeled change-detection evaluation (>90% precision target) and per-client integration checks.
+- Final end-to-end dogfood across representative repositories and every selected connector; perform only after those connectors are implemented and individually verified.
 
 ### Success criteria
 
@@ -62,11 +62,11 @@ Build DyKnow Local for maintainer-owned repositories and product folders.
 - Improves agent performance inside the repo.
 - Reduces documentation maintenance burden.
 
-## Phase 2 — VS Code Extension
+## Phase 2 — VS Code extension (historical; deprecated)
 
-Status: Complete (100%)
+Status: Implementation complete, but the extension is deprecated per `IDE-PROTOCOL.md` and is excluded from DyKnow Local 0.1. The listed views/actions are historical implementation evidence, not a current distribution promise.
 
-Visual interface around the CLI.
+Visual interface around the CLI (historical scope).
 
 ### Shipped sidebar views
 
@@ -156,9 +156,10 @@ Status: Not started — depends on demo and productization readiness.
 
 ## Cross-references
 
-- [Feature Map](feature-map.md) — what features land in which phase.
-- [Architecture](architecture.md) — the components being built.
-- [Trust and Security](trust-and-security.md) — what must be true before any phase ships.
+- [Feature Map](feature-map.md) — what exists versus future product categories.
+- [Architecture](architecture.md) — components for Cloud and Local.
+- [Release Scope](release-scope.md) — current Local 0.1 boundary, connector verification tiers, and release gates.
+- [Trust and Security](trust-and-security.md) — non-negotiable controls for each release phase.
 - [Implementation Roadmap](implementation-roadmap.md) — task-level checklist.
 
 ## Open questions
