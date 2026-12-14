@@ -33,7 +33,7 @@ The practical rule is:
 
 1. Keep the current CLI workflow intact.
 2. Extract reusable application logic out of CLI command handlers.
-3. Build `@dyknow/mcp-server` on top of that shared application layer.
+3. Build `@nickhilster/dyknow-mcp-server` on top of that shared application layer.
 4. Let editor-specific surfaces call the same underlying operations.
 
 That extraction and first shipping pass are now complete for the shared review, commit, and PR flows.

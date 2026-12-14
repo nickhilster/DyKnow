@@ -56,7 +56,7 @@ afterEach(() => {
   }
 });
 
-describe("@dyknow/mcp-server", () => {
+describe("@nickhilster/dyknow-mcp-server", () => {
   it("lists the read-only tool surface", () => {
     expect(createToolDefinitions().map((tool) => tool.name)).toEqual([
       "dyknow_scan",

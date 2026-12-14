@@ -7,7 +7,7 @@ sources:
   - ../IDE-PROTOCOL.md
   - mcp-server-plan.md
   - roadmap.md
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 confidence: high
 ---
 
@@ -40,6 +40,7 @@ MCP protocol compatibility alone is not a verified install or a supported-client
 
 - DyKnow Cloud deployment, billing, hosted control plane, and Cloud source connectors (Notion, Google Docs, Jira, Slack, websites, CMS, etc.).
 - The hard-coded Cloud demo login; the prototype remains loopback-only and must not be deployed or reused as authentication.
+- `dyknow cloud-sync` remains only in the source-only development binary for local Cloud prototype experiments; it is excluded from the public Local package and must not target production.
 - VS Code Marketplace distribution. The extension is deprecated by the approved IDE Protocol and remains in the repository for reference; the release story is files/CLI/MCP/HTML.
 - Public npm publishing, marketplace/catalog submissions, MCP registry submissions, or announcements before the final dogfood gate and separate operator approval.
 - Claims that untested clients are supported.
@@ -50,7 +51,7 @@ MCP protocol compatibility alone is not a verified install or a supported-client
 2. Resolve or verify existing publication-safety behavior, including GitHub issue #6, with regression coverage.
 3. Refresh/review DyKnow's own maintained knowledge through the review workflow; keep drift monitoring read-only.
 4. Stabilize versioned CLI JSON and MCP structured-result contracts.
-5. Prove clean package installs and safe `dyknow connect` behavior for the selected hosts.
+5. Prove clean package installs with `npm run smoke:packed-install` on Linux/macOS/Windows and safe `dyknow connect` behavior for the selected hosts.
 6. Verify each selected connector independently, including upgrade/failure behavior and a dated receipt.
 7. Run final dogfood across disposable representative repositories and every declared supported host. Report labeled drift metrics and limitations.
 8. Prepare release/listing artifacts; actual publication and public submissions remain separately authorized.
@@ -58,7 +59,7 @@ MCP protocol compatibility alone is not a verified install or a supported-client
 ## Open decisions and constraints
 
 - **ChatGPT web deployment:** remote server versus user-managed tunnel, authentication/authorization, workspace isolation, hosting, logging/privacy, and operations ownership must be resolved before implementing or deploying the external service. No production endpoint is created by this scope decision.
-- **Package names/ownership:** choose the public package scope and ownership before claiming names or publishing; local pack/install can proceed with provisional package metadata.
+- **Package distribution and ownership:** the local package model is two self-contained bundles (`@nickhilster/dyknow-cli` and `@nickhilster/dyknow-mcp-server`) under the verified `nickhilster` npm account. Read-only registry lookups returned 404, which does not establish whether the names are reserved or whether publish access is available; recheck both at publication time. See [Package Distribution](package-distribution.md).
 - **Supported-host list:** hosts without a dated real-client receipt remain “planned” or “untested.”
 
 ## Cross-references

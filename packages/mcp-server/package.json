@@ -1,20 +1,30 @@
 {
-  "name": "@dyknow/mcp-server",
+  "name": "@nickhilster/dyknow-mcp-server",
   "version": "0.1.0",
+  "description": "Local stdio MCP server for the DyKnow review-gated knowledge workflow.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nickhilster/DyKnow.git",
+    "directory": "packages/mcp-server"
+  },
+  "homepage": "https://github.com/nickhilster/DyKnow#readme",
+  "bugs": {
+    "url": "https://github.com/nickhilster/DyKnow/issues"
+  },
   "type": "module",
-  "main": "./dist/server.js",
-  "types": "./dist/server.d.ts",
   "bin": {
     "dyknow-mcp": "./dist/bin.js"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/server.d.ts",
-      "default": "./dist/server.js"
-    }
+  "files": ["dist/bin.js", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=22.12.0"
   },
-  "files": ["dist"],
-  "dependencies": {
-    "@dyknow/app": "file:../app"
+  "scripts": {
+    "build": "node ../../scripts/build-local-binary.mjs mcp-server",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
   }
 }

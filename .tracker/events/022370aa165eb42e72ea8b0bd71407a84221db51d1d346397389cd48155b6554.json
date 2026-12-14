@@ -1,0 +1,56 @@
+{
+  "eventVersion": 1,
+  "eventId": "022370aa165eb42e72ea8b0bd71407a84221db51d1d346397389cd48155b6554",
+  "type": "issue.mentioned",
+  "createdAt": "2026-12-13T22:25:58.402Z",
+  "repository": {
+    "path": "/home/nikhil/dev/DyKnow",
+    "name": "DyKnow",
+    "idPrefix": "DY"
+  },
+  "issueId": "DY-10",
+  "payload": {
+    "mentions": [
+      "dyknow"
+    ],
+    "comment": {
+      "author": "nikhil",
+      "date": "2026-12-13T22:25:58.402Z",
+      "text": "Local evidence on 2026-12-13: selected two self-contained bundles, @dyknow/cli and @dyknow/mcp-server; internal workspaces are private. npm pack smoke verified exactly LICENSE, README.md, dist/bin.js, package.json per tarball and offline consumer installs without runtime/file dependencies. Installed CLI help/init/scan/diff and MCP initialize/tools/list (10 tools) passed on Linux. The new CI matrix includes this smoke on Linux/macOS/Windows, but those remote results are pending. Package scope ownership is unconfirmed; no npm package/org was created or published. dyknow cloud-sync remains an unresolved pre-publication scope/data-boundary gate."
+    },
+    "issue": {
+      "id": "DY-10",
+      "title": "Make DyKnow CLI and MCP packages installable without workspace file dependencies",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "high",
+      "labels": [
+        "packaging",
+        "npm",
+        "release"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "DyKnow",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "DY-1",
+      "createdAt": "2026-12-13T16:41:01.138Z",
+      "updatedAt": "2026-12-13T22:25:58.402Z",
+      "startedAt": "2026-12-13T22:25:58.355Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "The root is private and workspace packages depend on each other with `file:../` references. Publishing the CLI and MCP packages as-is will not produce consumer-installable artifacts.\n\n### Scope\nChoose bundled entry points or a versioned package set; establish package names/scope ownership as a recorded decision; configure `bin`, `files`, Node engines, metadata, README, license, and dependency ranges. Prepare dry-run release artifacts; do not publish them.\n\n### Acceptance criteria\n- Architecture decision and dependency graph are documented.\n- `npm pack --dry-run` shows only intended files; no secrets, local state, or irrelevant build artifacts.\n- Tarballs install into a clean temporary consumer repo with no source clone and no `file:` refs.\n- `dyknow --help`, init/scan/diff, and MCP server startup/discovery work from the installed artifact.\n- Install checks are covered on Linux, macOS, and Windows.\n- No npm organization/package is created and nothing is published by this ticket.",
+      "comments": [
+        {
+          "author": "nikhil",
+          "date": "2026-12-13T22:25:58.402Z",
+          "text": "Local evidence on 2026-12-13: selected two self-contained bundles, @dyknow/cli and @dyknow/mcp-server; internal workspaces are private. npm pack smoke verified exactly LICENSE, README.md, dist/bin.js, package.json per tarball and offline consumer installs without runtime/file dependencies. Installed CLI help/init/scan/diff and MCP initialize/tools/list (10 tools) passed on Linux. The new CI matrix includes this smoke on Linux/macOS/Windows, but those remote results are pending. Package scope ownership is unconfirmed; no npm package/org was created or published. dyknow cloud-sync remains an unresolved pre-publication scope/data-boundary gate."
+        }
+      ]
+    }
+  }
+}
