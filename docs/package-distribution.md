@@ -58,6 +58,6 @@ npm run smoke:quickstart
 npm run smoke:packed-install
 ```
 
-A local Linux run proves only Linux behavior. The corresponding package smoke is wired into the existing Linux/macOS/Windows CI matrix; cross-platform results for this unpushed working tree remain unverified.
+The initial PR #13 head `56b7edf` failed only macOS Node 22 in the packed-consumer smoke: npm canonicalized the temporary prefix (`/var` to `/private/var`) while the tarball references retained the lexical path. The smoke now canonicalizes its temporary root. At PR head `291dc7eb1d610c81fcc1b96b27578cec90b38cde`, all five checks passed: Commit Lint, macOS Node 22, Ubuntu Node 22 and 24, and Windows Node 22. This records the first clean cross-platform run after the path fix; the result is tied to that exact head.
 
 On 2026-12-14, local verification passed `npm run lint`, `npm test` (30 files, 229 tests), `npm run build`, `npm run smoke:quickstart`, `npm run smoke:packed-install`, and `npm audit --audit-level=high` (zero findings). The packed-consumer smoke installed both personal-scope candidate tarballs, confirmed that the `cloud-sync` command name and Cloud service-code markers are absent from the public CLI bundle, and verified the source-only developer binary retains the prototype command. The clean `npm ci` was run on 2026-12-13; local npm policy skipped postinstall scripts for Biome and esbuild, but the subsequent build and checks passed.
