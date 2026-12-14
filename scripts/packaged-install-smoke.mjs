@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -16,7 +17,10 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const npmExecPath = process.env.npm_execpath;
-const tempRoot = mkdtempSync(join(tmpdir(), "dyknow-package-smoke-"));
+// npm canonicalizes temp prefixes on macOS (for example, /var to /private/var).
+const tempRoot = realpathSync(
+  mkdtempSync(join(tmpdir(), "dyknow-package-smoke-")),
+);
 const packDir = join(tempRoot, "packs");
 const consumerDir = join(tempRoot, "consumer");
 const fixtureDir = join(consumerDir, "fixture");
