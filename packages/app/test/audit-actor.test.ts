@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -10,7 +17,9 @@ import {
   DEFAULT_AUDIT_LOG_PATH,
   appendAuditEntries,
   resolveAuditActor,
+  resolveGitLocalPath,
 } from "../src/audit.js";
+import { registerGeneratedStatusReport } from "../src/status-report-registry.js";
 
 describe("@dyknow/app audit actor", () => {
   const cleanupPaths: string[] = [];
@@ -27,6 +36,33 @@ describe("@dyknow/app audit actor", () => {
       execFileSync("git", ["config", key, value], { cwd: workspace });
     }
   }
+
+  it("rejects git-local paths that traverse directory symlinks", async () => {
+    const workspace = await makeWorkspace();
+    const externalDirectory = await mkdtemp(
+      join(tmpdir(), "dyknow-git-local-external-"),
+    );
+    cleanupPaths.push(externalDirectory);
+    initRepo(workspace, {});
+    await symlink(
+      externalDirectory,
+      join(workspace, ".git", "dyknow"),
+      "junction",
+    );
+
+    await expect(
+      resolveGitLocalPath(workspace, "dyknow/status-reports/report.json"),
+    ).resolves.toBeUndefined();
+    await expect(
+      registerGeneratedStatusReport({
+        content:
+          "<!doctype html>\n<!-- dyknow-status-report:v1 -->\n<html></html>\n",
+        rootPath: workspace,
+        relativePath: "report.html",
+      }),
+    ).rejects.toThrow("safe Git-local status-report registration path");
+    expect(await readdir(externalDirectory)).toEqual([]);
+  });
 
   beforeEach(async () => {
     // Keep git from reading the machine's own identity, so "no identity"

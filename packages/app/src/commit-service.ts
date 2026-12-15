@@ -21,9 +21,10 @@ import {
 } from "./audit.js";
 import {
   assertDraftMatchesConfiguredPage,
+  findExistingWorkspacePathCaseInsensitive,
   resolveWorkspacePath,
 } from "./security.js";
-import { DEFAULT_STATUS_OUTPUT_PATH } from "./status-service.js";
+import { isRegisteredGeneratedStatusReport } from "./status-report-registry.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -118,6 +119,13 @@ function parseStatusPaths(status: string): string[] {
   return paths;
 }
 
+async function isGeneratedDyKnowStatusReport(
+  cwd: string,
+  relativePath: string,
+): Promise<boolean> {
+  return isRegisteredGeneratedStatusReport(cwd, relativePath);
+}
+
 async function ensureCommitableWorktree(
   cwd: string,
   allowedPaths: ReadonlySet<string>,
@@ -127,13 +135,20 @@ async function ensureCommitableWorktree(
     ["status", "--porcelain=v1", "-z", "--untracked-files=all"],
     { trimOutput: false },
   );
-  const disallowedPaths = parseStatusPaths(status).filter(
-    (path) => !allowedPaths.has(path),
-  );
+  const disallowedPaths: string[] = [];
+  for (const path of parseStatusPaths(status)) {
+    if (allowedPaths.has(path)) {
+      continue;
+    }
+    if (await isGeneratedDyKnowStatusReport(cwd, path)) {
+      continue;
+    }
+    disallowedPaths.push(path);
+  }
 
   if (disallowedPaths.length > 0) {
     throw new Error(
-      "dyknow commit requires the worktree to be clean aside from the update-proposals artifact so the resulting commit only contains approved DyKnow updates.",
+      "dyknow commit requires the worktree to be clean aside from DyKnow state artifacts and generated status reports so the resulting commit only contains approved DyKnow updates.",
     );
   }
 }
@@ -154,7 +169,7 @@ function createAllowedDyknowPaths(options: {
 function createAllowedCommitDirtyPaths(
   allowedStatePaths: ReadonlySet<string>,
 ): Set<string> {
-  return new Set([...allowedStatePaths, DEFAULT_STATUS_OUTPUT_PATH]);
+  return new Set(allowedStatePaths);
 }
 
 async function pathExists(path: string) {
@@ -238,6 +253,11 @@ export async function createCommitResult(options: {
   );
   const config = parseDyknowConfig(await readFile(configPath, "utf8"));
 
+  const approvedPageUpdates: {
+    draft: (typeof approvedDrafts)[number];
+    outputPath: string;
+  }[] = [];
+
   for (const draft of approvedDrafts) {
     const page = config.pages.find(
       (candidate) => candidate.id === draft.proposal.pageId,
@@ -256,6 +276,26 @@ export async function createCommitResult(options: {
       "Approved page output path",
     );
 
+    const existingPath = await findExistingWorkspacePathCaseInsensitive(
+      rootPath,
+      page.outputPath,
+      "Approved page output path",
+    );
+    const expectedPath = formatRelativePath(rootPath, outputPath);
+
+    if (
+      existingPath &&
+      existingPath.normalize("NFC") !== expectedPath.normalize("NFC")
+    ) {
+      throw new Error(
+        `Approved page output path "${expectedPath}" collides case-insensitively with existing path "${existingPath}". Refusing to write; choose a distinct outputPath in dyknow.config.json.`,
+      );
+    }
+
+    approvedPageUpdates.push({ draft, outputPath });
+  }
+
+  for (const { draft, outputPath } of approvedPageUpdates) {
     await mkdir(dirname(outputPath), { recursive: true });
     await writeFile(outputPath, `${draft.proposal.proposedText}\n`, "utf8");
   }

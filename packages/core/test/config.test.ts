@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_IGNORED_SOURCE_PATTERNS,
+  createInitialDyknowConfig,
   parseDyknowConfig,
   validateDyknowConfig,
 } from "../src/index.js";
@@ -46,6 +47,47 @@ describe("DyKnow config validation", () => {
       allow: [],
       deny: [],
     });
+  });
+
+  it("includes common source roots and root knowledge docs in generic defaults", () => {
+    const config = createInitialDyknowConfig({
+      projectName: "Fixture",
+      stackProfile: "generic",
+    });
+    const pageSources = (pageId: string) =>
+      config.pages.find((page) => page.id === pageId)?.sources ?? [];
+
+    expect(config.allowedSources).toEqual(
+      expect.arrayContaining([
+        "src/**",
+        "app/**",
+        "lib/**",
+        "server/**",
+        "routes/**",
+        "api/**",
+        "examples/**",
+        "OPERATE.md",
+        "ROADMAP.md",
+        "SPEC.md",
+        "ARCHITECTURE.md",
+      ]),
+    );
+    expect(pageSources("product-overview")).toEqual(
+      expect.arrayContaining(["src/**", "ROADMAP.md", "SPEC.md"]),
+    );
+    expect(pageSources("feature-map")).toEqual(
+      expect.arrayContaining(["src/**", "examples/**", "ROADMAP.md"]),
+    );
+    expect(pageSources("architecture")).toEqual(
+      expect.arrayContaining(["src/**", "ARCHITECTURE.md"]),
+    );
+    expect(pageSources("setup-guide")).toEqual(
+      expect.arrayContaining(["src/**", "OPERATE.md"]),
+    );
+    expect(pageSources("agent-context")).toEqual(
+      expect.arrayContaining(["src/**", "ROADMAP.md"]),
+    );
+    expect(config.allowedSources).not.toContain("AGENT_SURFACE.md");
   });
 
   it("rejects remote behavior when local-only mode is selected", () => {

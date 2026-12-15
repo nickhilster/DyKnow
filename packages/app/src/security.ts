@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
-import { lstat } from "node:fs/promises";
+import type { Dirent } from "node:fs";
+import { lstat, readdir } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -100,6 +101,72 @@ export async function resolveWorkspacePath(
 
   await assertNoSymlinkTraversal(rootPath, absolutePath, label);
   return absolutePath;
+}
+
+export async function findExistingWorkspacePathCaseInsensitive(
+  rootPath: string,
+  candidatePath: string,
+  label: string,
+): Promise<string | null> {
+  const absolutePath = await resolveWorkspacePath(
+    rootPath,
+    candidatePath,
+    label,
+  );
+  const relativePath = toPortablePath(
+    relative(resolve(rootPath), absolutePath),
+  );
+  const segments = relativePath.split("/").filter(Boolean);
+  let currentPath = resolve(rootPath);
+
+  for (const [index, segment] of segments.entries()) {
+    let entries: Dirent[];
+
+    try {
+      entries = await readdir(currentPath, { withFileTypes: true });
+    } catch (error) {
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === "ENOENT"
+      ) {
+        return null;
+      }
+
+      throw error;
+    }
+
+    const normalizedSegment = segment.normalize("NFC").toLowerCase();
+    const matches = entries.filter(
+      (entry) =>
+        entry.name.normalize("NFC").toLowerCase() === normalizedSegment,
+    );
+
+    if (matches.length === 0) {
+      return null;
+    }
+
+    if (matches.length > 1) {
+      throw new Error(
+        `${label} "${candidatePath}" has ambiguous case-insensitive matches for "${segment}": ${matches.map((entry) => entry.name).join(", ")}.`,
+      );
+    }
+
+    const match = matches[0];
+
+    if (!match) {
+      return null;
+    }
+
+    currentPath = resolve(currentPath, match.name);
+
+    if (index < segments.length - 1 && !match.isDirectory()) {
+      return null;
+    }
+  }
+
+  return segments.length > 0 ? formatRelativePath(rootPath, currentPath) : null;
 }
 
 export function assertAffectedPageMatchesConfiguredPage(

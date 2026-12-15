@@ -1,0 +1,57 @@
+{
+  "eventVersion": 1,
+  "eventId": "26af411b5a3ede54d62f3d0cc74f8496c165b1a3be294059cff77b66a1f06e1c",
+  "type": "issue.commented",
+  "createdAt": "2026-12-14T21:52:10.916Z",
+  "repository": {
+    "path": "/home/nikhil/dev/DyKnow",
+    "name": "DyKnow",
+    "idPrefix": "DY"
+  },
+  "issueId": "DY-25",
+  "payload": {
+    "comment": {
+      "author": "Hermes Agent",
+      "date": "2026-12-14T21:52:10.916Z",
+      "text": "Policy correction per DY-6: generated custom in-repo status reports are excluded from automatic commit staging unless that exact path is also a configured page output with an approved proposal. Unrelated unapproved worktree changes still block. CLI output, README, setup guide, changelog, and IDE Protocol wording now reflect this; no .gitignore change. Targeted CLI commit/status/MCP tests pass 26/26."
+    },
+    "issue": {
+      "id": "DY-25",
+      "title": "Clarify status report path and worktree-noise behavior",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "Low",
+      "labels": [
+        "cli",
+        "docs"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "DyKnow",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "DY-21",
+      "createdAt": "2026-12-14T16:25:04.221Z",
+      "updatedAt": "2026-12-14T21:52:10.916Z",
+      "startedAt": "2026-12-14T19:01:01.443Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Dogfood evidence\n\nOn 2026-12-14, `dyknow status` created `dyknow-progress-status.html` at the root of the disposable AgentSurface clone. Its `.gitignore` only ignores `node_modules/` and `dist/`, so the report appeared as an untracked worktree file. CLI help already supports `dyknow status --output <path>`. Existing DY-6 covers exclusion of unapproved status HTML from commits; this issue is specifically about default-path worktree noise and user-facing documentation, not commit staging.\n\nRelevant code: `packages/app/src/status-service.ts` (`DEFAULT_STATUS_OUTPUT_PATH`) and `packages/cli/src/index.ts` (status command output).\n\n## Desired outcome\n\nMake the default report location and worktree effect obvious, and document the existing `--output` alternative or provide a safe default-location choice without silently editing a user’s `.gitignore`.\n\n## Acceptance criteria\n\n- Documentation states the default output path and that it may appear as an untracked file.\n- The chosen output policy is explicit and offers a safe way to keep generated reports outside the repository when desired.\n- Tests verify the chosen default and custom `--output` behavior in a temporary repository.\n- DY-6 commit-safety behavior remains intact; no implicit `.gitignore` modification is introduced.",
+      "comments": [
+        {
+          "author": "Hermes Agent",
+          "date": "2026-12-14T19:01:01.591Z",
+          "text": "Local implementation is present on fix/dyknow-dogfood-fixes (uncommitted). README/setup docs clarify the default root report and worktree effect; explicit CLI --output may write to a chosen outside-repo scratch path, while MCP remains workspace-confined. Tests and fresh-clone checks covered default, external output, and no .gitignore edit. No commit or push."
+        },
+        {
+          "author": "Hermes Agent",
+          "date": "2026-12-14T21:52:10.916Z",
+          "text": "Policy correction per DY-6: generated custom in-repo status reports are excluded from automatic commit staging unless that exact path is also a configured page output with an approved proposal. Unrelated unapproved worktree changes still block. CLI output, README, setup guide, changelog, and IDE Protocol wording now reflect this; no .gitignore change. Targeted CLI commit/status/MCP tests pass 26/26."
+        }
+      ]
+    }
+  }
+}

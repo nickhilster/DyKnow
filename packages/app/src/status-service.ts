@@ -16,7 +16,16 @@ import {
   formatConfidenceLabel,
 } from "@dyknow/core";
 
-import { formatRelativePath, resolveWorkspacePath } from "./security.js";
+import {
+  formatRelativePath,
+  isPathInsideDirectory,
+  resolveWorkspacePath,
+  toPortablePath,
+} from "./security.js";
+import {
+  DYKNOW_STATUS_REPORT_MARKER,
+  registerGeneratedStatusReport,
+} from "./status-report-registry.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -243,6 +252,7 @@ function renderStatusReport(options: {
   };
 
   return `<!doctype html>
+${DYKNOW_STATUS_REPORT_MARKER}
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -615,15 +625,33 @@ function renderStatusReport(options: {
 }
 
 export async function createStatusReport(options: {
+  allowExternalOutput?: boolean;
   cwd: string;
   outputPath: string;
 }): Promise<StatusReportResult> {
   const rootPath = resolve(options.cwd);
-  const outputPath = await resolveWorkspacePath(
-    rootPath,
-    options.outputPath,
-    "Status output path",
-  );
+  let outputPath: string;
+  let isExternal = false;
+
+  if (options.allowExternalOutput) {
+    const candidateAbsolute = resolve(rootPath, options.outputPath);
+    if (!isPathInsideDirectory(rootPath, candidateAbsolute)) {
+      outputPath = candidateAbsolute;
+      isExternal = true;
+    } else {
+      outputPath = await resolveWorkspacePath(
+        rootPath,
+        options.outputPath,
+        "Status output path",
+      );
+    }
+  } else {
+    outputPath = await resolveWorkspacePath(
+      rootPath,
+      options.outputPath,
+      "Status output path",
+    );
+  }
   const [branch, head, totalCommitsText, latestCommit, statusSummary] =
     await Promise.all([
       runGit(rootPath, ["branch", "--show-current"]),
@@ -672,25 +700,32 @@ export async function createStatusReport(options: {
   ]);
 
   await mkdir(dirname(outputPath), { recursive: true });
-  await writeFile(
-    outputPath,
-    renderStatusReport({
-      auditEntries: [...committedAuditEntries, ...runtimeAuditEntries],
-      branch,
-      head,
-      latestCommit,
-      outputPath: formatRelativePath(rootPath, outputPath),
+  const displayPath = isExternal
+    ? toPortablePath(outputPath)
+    : formatRelativePath(rootPath, outputPath);
+  const reportContent = renderStatusReport({
+    auditEntries: [...committedAuditEntries, ...runtimeAuditEntries],
+    branch,
+    head,
+    latestCommit,
+    outputPath: displayPath,
+    rootPath,
+    statusSummary,
+    totalCommits: Number.parseInt(totalCommitsText, 10),
+    ...(remoteUrl ? { remoteUrl } : {}),
+    ...(repoDiffArtifact ? { repoDiff: repoDiffArtifact.data } : {}),
+    ...(updateBatchArtifact ? { updateBatch: updateBatchArtifact.data } : {}),
+  });
+  await writeFile(outputPath, reportContent, "utf8");
+  if (!isExternal) {
+    await registerGeneratedStatusReport({
+      content: reportContent,
       rootPath,
-      statusSummary,
-      totalCommits: Number.parseInt(totalCommitsText, 10),
-      ...(remoteUrl ? { remoteUrl } : {}),
-      ...(repoDiffArtifact ? { repoDiff: repoDiffArtifact.data } : {}),
-      ...(updateBatchArtifact ? { updateBatch: updateBatchArtifact.data } : {}),
-    }),
-    "utf8",
-  );
+      relativePath: displayPath,
+    });
+  }
 
   return {
-    outputPath: formatRelativePath(rootPath, outputPath),
+    outputPath: displayPath,
   };
 }

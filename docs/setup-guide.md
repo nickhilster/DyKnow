@@ -350,9 +350,20 @@ dyknow status
 
 **Status:** implemented.
 
-The current implementation writes `dyknow-progress-status.html` using live git metadata plus the current repo diff, update proposal, and audit artifacts.
+The current implementation writes `dyknow-progress-status.html` at the repository root (default `DEFAULT_STATUS_OUTPUT_PATH`) using live git metadata plus the current repo diff, update proposal, and audit artifacts. The default report may appear as an untracked worktree file; DyKnow does not create or modify `.gitignore`, and DyKnow records the exact generated report in Git-local metadata (not the worktree); unchanged generated reports are excluded from commit unless that path is also a configured page output with an approved proposal. Rerun `dyknow status` to regenerate/register an older report; edited reports and unrelated unapproved worktree changes block commit. To keep generated reports outside the repository when desired, pass an explicit outside path per invocation — CLI only, MCP `dyknow_status` remains workspace-confined:
 
-If you are working inside this repo today, the direct invocation is:
+```bash
+# Linux/macOS — outside the repository (portable temp directory)
+node packages/cli/dist/bin.js status --output /tmp/dyknow-status.html
+
+# Windows — outside the repository
+node packages/cli/dist/bin.js status --output C:/temp/dyknow-status.html
+
+# Custom in-repo path (still inside the worktree)
+node packages/cli/dist/bin.js status --output docs/dyknow/status.html
+```
+
+If you are working inside this repo today, the direct invocation for the default report is:
 
 ```bash
 node packages/cli/dist/bin.js status

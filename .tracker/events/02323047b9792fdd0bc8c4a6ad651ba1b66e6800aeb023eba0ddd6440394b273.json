@@ -1,0 +1,53 @@
+{
+  "eventVersion": 1,
+  "eventId": "02323047b9792fdd0bc8c4a6ad651ba1b66e6800aeb023eba0ddd6440394b273",
+  "type": "issue.commented",
+  "createdAt": "2026-12-14T16:26:19.538Z",
+  "repository": {
+    "path": "/home/nikhil/dev/DyKnow",
+    "name": "DyKnow",
+    "idPrefix": "DY"
+  },
+  "issueId": "DY-21",
+  "payload": {
+    "comment": {
+      "author": "Hermes Agent",
+      "date": "2026-12-14T16:26:19.538Z",
+      "text": "Partial local CLI dogfood recorded 2026-12-14 on a disposable clone of nickhilster/AgentSurface at 2b8949c2. Both candidate packages were installed offline. Default init scanned 28 of 98 tracked files with 0 warnings but omitted src/** and key root docs. A separate test-only config scanned 94 files and detected a controlled TypeScript source addition, affecting four pages. The local provider created four low-confidence stub proposals; all were rejected, and no maintained page, commit, or PR was produced. The original AgentSurface repository and remote were not changed. Follow-ups: DY-23 source-root coverage, DY-24 case-insensitive output collision, DY-25 status-report worktree noise. Full DY-21 qualification remains open; no real-site transformation, dynamic catalog, host handoff, or cross-platform local runtime was tested."
+    },
+    "issue": {
+      "id": "DY-21",
+      "title": "Run final DyKnow-plus-connectors dogfood qualification",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "high",
+      "labels": [
+        "dogfood",
+        "qa",
+        "release-gate"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "DyKnow",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "DY-1",
+      "createdAt": "2026-12-13T16:41:02.507Z",
+      "updatedAt": "2026-12-14T16:26:19.538Z",
+      "startedAt": "2026-12-14T16:26:19.493Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "The approved roadmap places dogfood last: it is the end-to-end acceptance test of DyKnow functionality and the selected connector experiences. It follows core, contract, packaging, and per-host implementation/testing.\n\n### Scope\nOn disposable representative repos and clean accounts/machines, execute the complete install → connect → discover → init → scan → diff → update → evidence review → approve/reject/edit → commit/PR → audit/status journey across every declared supported host. Include ChatGPT remote/tunnel validation only if DY-15 approved it.\n\n### Acceptance criteria\n- CI/security baseline and all per-host receipts are current.\n- Labeled drift evaluation meets the documented >90% precision target or the release scope/claim is explicitly revised with rationale.\n- No unresolved critical/high safety or correctness findings.\n- A first-time tester reaches an approved DyKnow commit without live help; friction is recorded.\n- Test report includes repo/client/version/OS matrix, outcomes, false positives/negatives, failures, issue dispositions, and evidence.\n- Any blocking finding is fixed and affected end-to-end path rerun before a go/no-go recommendation.\n- No production/customer repository or data is used without separate explicit authorization.\n\n### Depends on\nTickets 1–16 that are in the final release scope; Ticket 17's public submission/announcement actions stay gated until this passes.",
+      "comments": [
+        {
+          "author": "Hermes Agent",
+          "date": "2026-12-14T16:26:19.538Z",
+          "text": "Partial local CLI dogfood recorded 2026-12-14 on a disposable clone of nickhilster/AgentSurface at 2b8949c2. Both candidate packages were installed offline. Default init scanned 28 of 98 tracked files with 0 warnings but omitted src/** and key root docs. A separate test-only config scanned 94 files and detected a controlled TypeScript source addition, affecting four pages. The local provider created four low-confidence stub proposals; all were rejected, and no maintained page, commit, or PR was produced. The original AgentSurface repository and remote were not changed. Follow-ups: DY-23 source-root coverage, DY-24 case-insensitive output collision, DY-25 status-report worktree noise. Full DY-21 qualification remains open; no real-site transformation, dynamic catalog, host handoff, or cross-platform local runtime was tested."
+        }
+      ]
+    }
+  }
+}

@@ -25,15 +25,18 @@ export async function redirectExistingPageOutputs<
   Page extends { id: string; outputPath: string },
 >(
   pages: readonly Page[],
-  exists: (path: string) => Promise<boolean>,
+  findExistingPath: (path: string) => Promise<string | null>,
 ): Promise<{ pages: Page[]; redirected: RedirectedPage[] }> {
   const redirected: RedirectedPage[] = [];
   const safePages: Page[] = [];
 
   for (const page of pages) {
     const to = getProtectedOutputPath(page.id);
-    if (page.outputPath !== to && (await exists(page.outputPath))) {
-      redirected.push({ from: page.outputPath, pageId: page.id, to });
+    const existingPath =
+      page.outputPath !== to ? await findExistingPath(page.outputPath) : null;
+
+    if (existingPath) {
+      redirected.push({ from: existingPath, pageId: page.id, to });
       safePages.push({ ...page, outputPath: to });
     } else {
       safePages.push(page);
