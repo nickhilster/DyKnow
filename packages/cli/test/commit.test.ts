@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -317,6 +317,7 @@ describe("dyknow commit", () => {
       "utf8",
     );
 
+    const docsEntriesBeforeCommit = (await readdir(join(root, "docs"))).sort();
     const exitCode = await runCli(["commit"], {
       cwd: root,
       stderr: (message) => stderr.push(message),
@@ -331,9 +332,9 @@ describe("dyknow commit", () => {
     expect(await readFile(join(root, "docs", "ARCHITECTURE.md"), "utf8")).toBe(
       existingText,
     );
-    await expect(
-      readFile(join(root, "docs", "architecture.md"), "utf8"),
-    ).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await readdir(join(root, "docs"))).sort()).toEqual(
+      docsEntriesBeforeCommit,
+    );
     expect(proposals.drafts.map((draft) => draft.proposal.reviewState)).toEqual(
       ["Approved", "Approved"],
     );

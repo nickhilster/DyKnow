@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_AUDIT_LOG_PATH,
   appendAuditEntries,
+  formatRelativePath,
   resolveAuditActor,
   resolveGitLocalPath,
 } from "../src/audit.js";
@@ -36,6 +37,29 @@ describe("@dyknow/app audit actor", () => {
       execFileSync("git", ["config", key, value], { cwd: workspace });
     }
   }
+
+  it("preserves workspace-relative paths for Git-local files through a symlinked root", async () => {
+    const workspace = await makeWorkspace();
+    const aliasContainer = await mkdtemp(
+      join(tmpdir(), "dyknow-audit-root-alias-"),
+    );
+    cleanupPaths.push(aliasContainer);
+    initRepo(workspace, {});
+    const aliasRoot = join(aliasContainer, "workspace");
+    await symlink(workspace, aliasRoot, "junction");
+
+    const gitLocalPath = await resolveGitLocalPath(
+      aliasRoot,
+      "dyknow/runtime-audit-log.jsonl",
+    );
+    if (!gitLocalPath) {
+      throw new Error("Expected a Git-local runtime audit path.");
+    }
+
+    expect(formatRelativePath(aliasRoot, gitLocalPath)).toBe(
+      ".git/dyknow/runtime-audit-log.jsonl",
+    );
+  });
 
   it("rejects git-local paths that traverse directory symlinks", async () => {
     const workspace = await makeWorkspace();

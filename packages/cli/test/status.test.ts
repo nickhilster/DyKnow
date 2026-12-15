@@ -335,7 +335,7 @@ describe("dyknow status", () => {
     });
 
     expect(exitCode).toBe(0);
-    expect(stdout[0]).toContain(externalPath);
+    expect(stdout[0]).toContain(externalPath.replaceAll("\\", "/"));
     expect(stdout[0]).toContain("outside repository");
 
     const externalReport = await readFile(externalPath, "utf8");

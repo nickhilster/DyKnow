@@ -89,11 +89,16 @@ export async function resolveGitLocalPath(
       throw new Error("Git-local DyKnow path escaped the git directory.");
     }
 
-    return await resolveWorkspacePath(
+    const relativeGitPath = relative(realGitDir, absoluteGitPath);
+    await resolveWorkspacePath(
       realGitDir,
-      relative(realGitDir, absoluteGitPath),
+      relativeGitPath,
       "Git-local DyKnow path",
     );
+
+    // Preserve the workspace's original path spelling for callers that format
+    // this path for humans (for example, a /var -> /private/var symlink).
+    return resolve(rootPath, relative(realRootPath, absoluteGitPath));
   } catch {
     return undefined;
   }
