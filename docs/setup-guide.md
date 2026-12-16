@@ -27,13 +27,13 @@ sources:
   - ../packages/core/src/update-runner.ts
   - dyknow/.state/repo-map.json
   - release-scope.md
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 confidence: medium
 ---
 
 ## Summary
 
-This page describes the DyKnow Local CLI workflow. `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow cloud-sync`, `dyknow commit`, and `dyknow pr` are now implemented in this repo, while richer downstream publishing flows remain planned.
+This page describes the DyKnow Local CLI workflow. `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow commit`, and `dyknow pr` are implemented in this repo, while richer downstream publishing flows remain planned. The Cloud prototype bridge is available only in the source-only developer binary (`packages/cli/dist/dev-bin.js`) and is excluded from the public Local package.
 
 ## Prerequisites
 
@@ -81,7 +81,7 @@ The config defines:
 
 ### Cloud control plane settings
 
-The generated config also includes an optional `cloud` block with `apiBaseUrl`, `email`, `organizationSlug`, and `workspaceSlug`. `dyknow cloud-sync` reads that block first, then `DYKNOW_CLOUD_*` environment overrides, then CLI flags. Keep passwords out of the config file; use `DYKNOW_CLOUD_PASSWORD` or `--password` instead.
+The generated config also includes an optional `cloud` block with `apiBaseUrl`, `email`, `organizationSlug`, and `workspaceSlug`. The source-only developer binary's `cloud-sync` command reads that block first, then `DYKNOW_CLOUD_*` environment overrides, then CLI flags; the public Local package does not include the command. Keep passwords out of the config file; use `DYKNOW_CLOUD_PASSWORD` or `--password` instead.
 
 ### Optional external analysis
 You can also use Graphify separately to build an interactive knowledge graph from this repository's code, docs, and related artifacts. Install it with `pip install graphifyy && graphify install`, then run `graphify .` from the repo root or use the convenience script `npm run graphify` if Python and `graphifyy` are available.
@@ -350,9 +350,20 @@ dyknow status
 
 **Status:** implemented.
 
-The current implementation writes `dyknow-progress-status.html` using live git metadata plus the current repo diff, update proposal, and audit artifacts.
+The current implementation writes `dyknow-progress-status.html` at the repository root (default `DEFAULT_STATUS_OUTPUT_PATH`) using live git metadata plus the current repo diff, update proposal, and audit artifacts. The default report may appear as an untracked worktree file; DyKnow does not create or modify `.gitignore`, and DyKnow records the exact generated report in Git-local metadata (not the worktree); unchanged generated reports are excluded from commit unless that path is also a configured page output with an approved proposal. Rerun `dyknow status` to regenerate/register an older report; edited reports and unrelated unapproved worktree changes block commit. To keep generated reports outside the repository when desired, pass an explicit outside path per invocation — CLI only, MCP `dyknow_status` remains workspace-confined:
 
-If you are working inside this repo today, the direct invocation is:
+```bash
+# Linux/macOS — outside the repository (portable temp directory)
+node packages/cli/dist/bin.js status --output /tmp/dyknow-status.html
+
+# Windows — outside the repository
+node packages/cli/dist/bin.js status --output C:/temp/dyknow-status.html
+
+# Custom in-repo path (still inside the worktree)
+node packages/cli/dist/bin.js status --output docs/dyknow/status.html
+```
+
+If you are working inside this repo today, the direct invocation for the default report is:
 
 ```bash
 node packages/cli/dist/bin.js status
@@ -370,7 +381,7 @@ or
 dyknow pr
 ```
 
-**Status:** `dyknow commit` and `dyknow pr` are implemented for the first apply-and-publish slices. `dyknow cloud-sync` is implemented as the manual Local-to-Cloud control-plane bridge, and `dyknow sync` remains planned as a broader umbrella command.
+**Status:** `dyknow commit` and `dyknow pr` are implemented for the first apply-and-publish slices. The manual Local-to-Cloud prototype bridge remains available only through the source-only developer binary and is excluded from the public Local package; `dyknow sync` remains planned as a broader umbrella command.
 
 The current implementation reads `docs/dyknow/.state/update-proposals.json`, applies only proposals whose `reviewState` is `Approved`, updates those output files, marks the applied proposals `Published`, appends publish audit entries to `docs/dyknow/.state/audit-log.jsonl`, and creates a single git commit.
 
@@ -408,7 +419,7 @@ If you override the GitHub CLI binary, the same constrained command contract app
 Cloud control plane:
 
 ```bash
-dyknow cloud-sync
+node packages/cli/dist/dev-bin.js cloud-sync
 ```
 
 Syncs local repo-map, repo-diff, update-proposal, and event artifacts into the configured DyKnow Cloud control plane.

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -206,6 +206,144 @@ describe("dyknow commit", () => {
     expect(stderr[0]).toContain("Run dyknow review --approve first");
   }, 15000);
 
+  it("fails closed before writing when an output path collides by case", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-commit-case-collision-"));
+    const stderr: string[] = [];
+    const existingText = "# Hand-maintained architecture\n";
+
+    await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await writeFile(
+      join(root, "docs", "ARCHITECTURE.md"),
+      existingText,
+      "utf8",
+    );
+    await writeFile(
+      join(root, "dyknow.config.json"),
+      `${JSON.stringify(
+        {
+          $schema: "./dyknow.config.schema.json",
+          projectName: "Fixture",
+          mode: "local-only",
+          allowedSources: ["README.md", "docs/**"],
+          ignoredSources: [],
+          pages: [
+            {
+              id: "product-overview",
+              title: "Product Overview",
+              outputPath: "docs/product-overview.md",
+              audience: "mixed",
+              sources: ["README.md"],
+              reviewRules: { approvalRequired: true },
+            },
+            {
+              id: "architecture",
+              title: "Architecture",
+              outputPath: "docs/architecture.md",
+              audience: "mixed",
+              sources: ["README.md"],
+              reviewRules: { approvalRequired: true },
+            },
+          ],
+          approvalRequired: true,
+          llmProvider: "local",
+          publishTargets: [],
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    await runGit(root, ["init"]);
+    await runGit(root, ["config", "user.name", "DyKnow Test"]);
+    await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+    await runGit(root, ["add", "."]);
+    await runGit(root, ["commit", "-m", "chore: initial fixture"]);
+    await writeFile(
+      join(root, DEFAULT_UPDATE_OUTPUT_PATH),
+      `${JSON.stringify(
+        {
+          draftedAt: "2026-05-23T18:00:00.000Z",
+          rootPath: root,
+          configPath: "dyknow.config.json",
+          repoDiffPath: "docs/dyknow/.state/repo-diff.json",
+          outputPath: DEFAULT_UPDATE_OUTPUT_PATH,
+          providerId: "local",
+          drafts: [
+            {
+              affectedPage: {
+                pageId: "product-overview",
+                outputPath: "docs/product-overview.md",
+                matchedSourcePaths: ["README.md"],
+                reasons: ["changed-file"],
+              },
+              proposal: {
+                pageId: "product-overview",
+                summary: "Summary",
+                why: "Why",
+                sources: ["README.md"],
+                proposedText: "# Product Overview\n\nGenerated content.",
+                confidence: "low",
+                risk: "medium",
+                reviewState: "Approved",
+                requiresHumanReview: true,
+              },
+            },
+            {
+              affectedPage: {
+                pageId: "architecture",
+                outputPath: "docs/architecture.md",
+                matchedSourcePaths: ["README.md"],
+                reasons: ["changed-file"],
+              },
+              proposal: {
+                pageId: "architecture",
+                summary: "Summary",
+                why: "Why",
+                sources: ["README.md"],
+                proposedText: "# Architecture\n\nGenerated content.",
+                confidence: "low",
+                risk: "medium",
+                reviewState: "Approved",
+                requiresHumanReview: true,
+              },
+            },
+          ],
+          summary: { affectedPages: 2, draftedProposals: 2 },
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    const docsEntriesBeforeCommit = (await readdir(join(root, "docs"))).sort();
+    const exitCode = await runCli(["commit"], {
+      cwd: root,
+      stderr: (message) => stderr.push(message),
+    });
+    const headSubject = await runGit(root, ["log", "-1", "--pretty=%s"]);
+    const proposals = JSON.parse(
+      await readFile(join(root, DEFAULT_UPDATE_OUTPUT_PATH), "utf8"),
+    ) as { drafts: { proposal: { reviewState: string } }[] };
+
+    expect(exitCode).toBe(1);
+    expect(stderr.join("\n")).toContain("case-insensitive");
+    expect(await readFile(join(root, "docs", "ARCHITECTURE.md"), "utf8")).toBe(
+      existingText,
+    );
+    expect((await readdir(join(root, "docs"))).sort()).toEqual(
+      docsEntriesBeforeCommit,
+    );
+    expect(proposals.drafts.map((draft) => draft.proposal.reviewState)).toEqual(
+      ["Approved", "Approved"],
+    );
+    await expect(
+      readFile(join(root, "docs", "product-overview.md"), "utf8"),
+    ).rejects.toMatchObject({ code: "ENOENT" });
+    expect(headSubject).toBe("chore: initial fixture");
+  }, 15000);
+
   it("rejects approved proposals whose output path does not match the configured page", async () => {
     const root = await mkdtemp(join(tmpdir(), "dyknow-commit-"));
     const stderr: string[] = [];
@@ -409,8 +547,10 @@ describe("dyknow commit", () => {
     expect(stderr[0]).toContain("product-overview");
   }, 15000);
 
-  it("allows and stages DyKnow bootstrap artifacts during the first publish commit", async () => {
+  it("keeps a custom status report out of an approved commit", async () => {
     const root = await mkdtemp(join(tmpdir(), "dyknow-commit-"));
+    const outputPath = "custom-status.html";
+    const statusArgs = ["status", "--output", outputPath];
 
     await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
     await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
@@ -457,13 +597,38 @@ describe("dyknow commit", () => {
     );
     await writeFile(
       join(root, "docs", "dyknow", ".state", "repo-diff.json"),
-      '{\n  "affectedPages": []\n}\n',
+      `${JSON.stringify(
+        {
+          comparedAt: "2026-05-23T18:00:00.000Z",
+          rootPath: root,
+          configPath: "dyknow.config.json",
+          baseSnapshotPath: "docs/dyknow/.state/repo-map.json",
+          outputPath: "docs/dyknow/.state/repo-diff.json",
+          previousScannedAt: "2026-05-23T18:00:00.000Z",
+          currentScannedAt: "2026-05-23T18:00:00.000Z",
+          addedFiles: [],
+          changedFiles: [],
+          removedFiles: [],
+          addedWarnings: [],
+          removedWarnings: [],
+          affectedPages: [],
+          summary: {
+            addedFiles: 0,
+            changedFiles: 0,
+            removedFiles: 0,
+            addedWarnings: 0,
+            removedWarnings: 0,
+          },
+        },
+        null,
+        2,
+      )}\n`,
       "utf8",
     );
-    await writeFile(
-      join(root, "dyknow-progress-status.html"),
-      "<html><body>status</body></html>\n",
-      "utf8",
+    const statusExitCode = await runCli(statusArgs, { cwd: root });
+    expect(statusExitCode).toBe(0);
+    expect(await readFile(join(root, outputPath), "utf8")).toContain(
+      "DyKnow Progress and Status Report",
     );
     await writeFile(
       join(root, DEFAULT_UPDATE_OUTPUT_PATH),
@@ -529,7 +694,7 @@ describe("dyknow commit", () => {
     expect(exitCode).toBe(0);
     expect(stderr).toEqual([]);
     expect(stdout[0]).toContain("Applied 1 approved update proposal(s)");
-    expect(status).toBe("?? dyknow-progress-status.html");
+    expect(status).toBe(`?? ${outputPath}`);
     expect(committedFiles).toContain("dyknow.config.json");
     expect(committedFiles).toContain(DYKNOW_CONFIG_SCHEMA_FILE_NAME);
     expect(committedFiles).toContain("docs/dyknow/.state/repo-map.json");
@@ -537,10 +702,262 @@ describe("dyknow commit", () => {
     expect(committedFiles).toContain(DEFAULT_UPDATE_OUTPUT_PATH);
     expect(committedFiles).toContain("docs/dyknow/.state/audit-log.jsonl");
     expect(committedFiles).toContain("docs/dyknow/product-overview.md");
-    expect(committedFiles).not.toContain("dyknow-progress-status.html");
+    expect(committedFiles).not.toContain(outputPath);
   }, 15000);
 
-  it("refuses to commit when a custom status report is an unapproved worktree change", async () => {
+  it("commits a custom status path when it is an explicitly approved page output", async () => {
+    const root = await mkdtemp(
+      join(tmpdir(), "dyknow-commit-status-approved-"),
+    );
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const outputPath = "custom-status.html";
+
+    await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await writeFile(
+      join(root, "dyknow.config.json"),
+      `${JSON.stringify(
+        {
+          $schema: `./${DYKNOW_CONFIG_SCHEMA_FILE_NAME}`,
+          projectName: "Fixture",
+          mode: "local-only",
+          allowedSources: ["README.md"],
+          ignoredSources: [],
+          pages: [
+            {
+              id: "product-overview",
+              title: "Product Overview",
+              outputPath,
+              audience: "mixed",
+              sources: ["README.md"],
+              reviewRules: { approvalRequired: true },
+            },
+          ],
+          approvalRequired: true,
+          llmProvider: "local",
+          publishTargets: [],
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    await runGit(root, ["init"]);
+    await runGit(root, ["config", "user.name", "DyKnow Test"]);
+    await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+    await runGit(root, ["add", "README.md"]);
+    await runGit(root, ["commit", "-m", "chore: initial fixture"]);
+    await writeFile(join(root, DYKNOW_CONFIG_SCHEMA_FILE_NAME), "{}\n", "utf8");
+    await writeFile(
+      join(root, "docs", "dyknow", ".state", "repo-map.json"),
+      '{\n  "files": []\n}\n',
+      "utf8",
+    );
+    await writeFile(
+      join(root, "docs", "dyknow", ".state", "repo-diff.json"),
+      `${JSON.stringify(
+        {
+          comparedAt: "2026-05-23T18:00:00.000Z",
+          rootPath: root,
+          configPath: "dyknow.config.json",
+          baseSnapshotPath: "docs/dyknow/.state/repo-map.json",
+          outputPath: "docs/dyknow/.state/repo-diff.json",
+          previousScannedAt: "2026-05-23T18:00:00.000Z",
+          currentScannedAt: "2026-05-23T18:00:00.000Z",
+          addedFiles: [],
+          changedFiles: [],
+          removedFiles: [],
+          addedWarnings: [],
+          removedWarnings: [],
+          affectedPages: [],
+          summary: {
+            addedFiles: 0,
+            changedFiles: 0,
+            removedFiles: 0,
+            addedWarnings: 0,
+            removedWarnings: 0,
+          },
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    const statusExitCode = await runCli(["status", "--output", outputPath], {
+      cwd: root,
+    });
+    expect(statusExitCode).toBe(0);
+    expect(await readFile(join(root, outputPath), "utf8")).toContain(
+      "DyKnow Progress and Status Report",
+    );
+    await writeFile(
+      join(root, DEFAULT_UPDATE_OUTPUT_PATH),
+      `${JSON.stringify(
+        {
+          draftedAt: "2026-05-23T18:00:00.000Z",
+          rootPath: root,
+          configPath: "dyknow.config.json",
+          repoDiffPath: "docs/dyknow/.state/repo-diff.json",
+          outputPath: DEFAULT_UPDATE_OUTPUT_PATH,
+          providerId: "local",
+          drafts: [
+            {
+              affectedPage: {
+                pageId: "product-overview",
+                outputPath,
+                matchedSourcePaths: ["README.md"],
+                reasons: ["changed-file"],
+              },
+              proposal: {
+                pageId: "product-overview",
+                summary: "Summary",
+                why: "Why",
+                sources: ["README.md"],
+                proposedText: "# Approved product content",
+                confidence: "medium",
+                risk: "low",
+                reviewState: "Approved",
+                requiresHumanReview: true,
+              },
+            },
+          ],
+          summary: { affectedPages: 1, draftedProposals: 1 },
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    const exitCode = await runCli(["commit"], {
+      cwd: root,
+      stdout: (message) => stdout.push(message),
+      stderr: (message) => stderr.push(message),
+    });
+    const committedFiles = await runGit(root, [
+      "show",
+      "--pretty=",
+      "--name-only",
+      "HEAD",
+    ]);
+    const status = await runGit(root, ["status", "--short"]);
+    const committedPage = await readFile(join(root, outputPath), "utf8");
+
+    expect(exitCode).toBe(0);
+    expect(stderr).toEqual([]);
+    expect(stdout[0]).toContain("Applied 1 approved update proposal(s)");
+    expect(committedFiles).toContain(outputPath);
+    expect(committedPage).toBe("# Approved product content\n");
+    expect(status).toBe("");
+  }, 15000);
+
+  it("ignores the default status report after the status command registers it", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-commit-default-status-"));
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await runGit(root, ["init"]);
+    await runGit(root, ["config", "user.name", "DyKnow Test"]);
+    await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+    await runGit(root, ["add", "README.md"]);
+    await runGit(root, ["commit", "-m", "chore: initial fixture"]);
+
+    expect(await runCli(["status"], { cwd: root })).toBe(0);
+    const stderr: string[] = [];
+    const exitCode = await runCli(["commit"], {
+      cwd: root,
+      stderr: (message) => stderr.push(message),
+    });
+
+    expect(exitCode).toBe(1);
+    expect(stderr[0]).toContain("update proposals");
+    expect(stderr[0]).not.toContain("requires the worktree to be clean");
+  }, 15000);
+
+  it.each([
+    {
+      name: "an unmarked file at the default report path",
+      path: "dyknow-progress-status.html",
+      contents: "<html><body>not a DyKnow report</body></html>\n",
+    },
+    {
+      name: "a forged marker in an unrelated file",
+      path: "custom-status.html",
+      contents:
+        "<!-- dyknow-status-report:v1 -->\n<html><body>unrelated</body></html>\n",
+    },
+    {
+      name: "an unregistered marker at the default report path",
+      path: "dyknow-progress-status.html",
+      contents:
+        "<!doctype html>\n<!-- dyknow-status-report:v1 -->\n<html><body>unregistered</body></html>\n",
+    },
+  ])(
+    "blocks $name as an unrelated worktree change",
+    async ({ path, contents }) => {
+      const root = await mkdtemp(
+        join(tmpdir(), "dyknow-commit-unregistered-status-"),
+      );
+      const stderr: string[] = [];
+
+      await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+      await runGit(root, ["init"]);
+      await runGit(root, ["config", "user.name", "DyKnow Test"]);
+      await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+      await runGit(root, ["add", "README.md"]);
+      await runGit(root, ["commit", "-m", "chore: initial fixture"]);
+      await writeFile(join(root, path), contents, "utf8");
+
+      const exitCode = await runCli(["commit"], {
+        cwd: root,
+        stderr: (message) => stderr.push(message),
+      });
+
+      expect(exitCode).toBe(1);
+      expect(stderr[0]).toContain("requires the worktree to be clean");
+      expect(await runGit(root, ["log", "-1", "--pretty=%s"])).toBe(
+        "chore: initial fixture",
+      );
+    },
+    15000,
+  );
+
+  it("blocks a registered status report after its content is modified", async () => {
+    const root = await mkdtemp(
+      join(tmpdir(), "dyknow-commit-modified-status-"),
+    );
+    const stderr: string[] = [];
+
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await runGit(root, ["init"]);
+    await runGit(root, ["config", "user.name", "DyKnow Test"]);
+    await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+    await runGit(root, ["add", "README.md"]);
+    await runGit(root, ["commit", "-m", "chore: initial fixture"]);
+    const statusPath = join(root, "custom-status.html");
+    const statusExitCode = await runCli(
+      ["status", "--output", "custom-status.html"],
+      { cwd: root },
+    );
+    expect(statusExitCode).toBe(0);
+    await writeFile(
+      statusPath,
+      `${await readFile(statusPath, "utf8")}\nmanual edit\n`,
+      "utf8",
+    );
+
+    const exitCode = await runCli(["commit"], {
+      cwd: root,
+      stderr: (message) => stderr.push(message),
+    });
+
+    expect(exitCode).toBe(1);
+    expect(stderr[0]).toContain("requires the worktree to be clean");
+    expect(await runGit(root, ["log", "-1", "--pretty=%s"])).toBe(
+      "chore: initial fixture",
+    );
+  }, 15000);
+
+  it("refuses to commit when unrelated unapproved HTML is a worktree change", async () => {
     const root = await mkdtemp(join(tmpdir(), "dyknow-commit-custom-status-"));
     const stderr: string[] = [];
 

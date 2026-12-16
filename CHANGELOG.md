@@ -8,8 +8,15 @@ Format: each release gets a heading with date and a short list of changes groupe
 
 ## [Unreleased]
 
+### Added
+- Generic initialization includes common code roots and reports existing `data/**` and `scripts/**` roots omitted from `allowedSources`, without implicitly allowing them.
+
+### Changed
+- Init redirects case-insensitive maintained-page output collisions; update and commit fail closed when a configured output collides with an existing path.
+- `dyknow status` clarifies default report worktree behavior and supports explicit CLI-only external `--output`; in-repository reports are registered by path/content hash in Git-local metadata and excluded unless the exact path is an approved configured output. Older reports must be regenerated; edited/unregistered reports still block. MCP remains workspace-confined and `.gitignore` is not modified.
+
 ### Notes
-- No changes since 0.1.0. See `IDE-PROTOCOL.md` for the approved IDE-agnostic protocol.
+- See `IDE-PROTOCOL.md` for the approved IDE-agnostic protocol.
 
 ---
 

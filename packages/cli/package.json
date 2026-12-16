@@ -1,21 +1,30 @@
 {
-  "name": "@dyknow/cli",
+  "name": "@nickhilster/dyknow-cli",
   "version": "0.1.0",
+  "description": "Repo-native documentation drift detection and human-reviewed updates.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nickhilster/DyKnow.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/nickhilster/DyKnow#readme",
+  "bugs": {
+    "url": "https://github.com/nickhilster/DyKnow/issues"
+  },
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "bin": {
     "dyknow": "./dist/bin.js"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
+  "files": ["dist/bin.js", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=22.12.0"
   },
-  "files": ["dist"],
-  "dependencies": {
-    "@dyknow/app": "file:../app",
-    "@dyknow/core": "file:../core"
+  "scripts": {
+    "build": "node ../../scripts/build-local-binary.mjs cli",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
   }
 }

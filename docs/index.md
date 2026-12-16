@@ -17,6 +17,7 @@ Catalog of every Dynamic Knowledge Page in this wiki. Keep entries to one line. 
 - [Architecture](architecture.md) — components of DyKnow Cloud, DyKnow Local, and the shared engine.
 - [MCP Server Plan](mcp-server-plan.md) — pivot rationale, extraction record, shipped MCP tools, and remaining MCP questions.
 - [Setup Guide](setup-guide.md) — current DyKnow Local CLI workflow from init through PR.
+- [Package Distribution](package-distribution.md) — CLI/MCP tarball model, audit remediation, and pre-publication gates.
 
 ## Trust and governance
 
@@ -29,7 +30,7 @@ Catalog of every Dynamic Knowledge Page in this wiki. Keep entries to one line. 
 
 ## Agent handoffs
 
-- [Phase 2 VS Code Extension Handoff](handoff-phase2-vscode.md) — context and task list for finishing Phase 2 (diff viewer, evidence panel, settings UI, vsce publish).
+- [Archived Phase 2 VS Code Extension Handoff](handoff-phase2-vscode.md) — historical context only; superseded by the Local release scope and not an active VSIX distribution plan.
 - [Phase 3 Public Demo Handoff](handoff-phase3-demo.md) — next-slice plan for demo repo selection, scripted walkthrough, and reproducible execution evidence.
 - [Phase 3 Demo Checklist](phase3-demo-checklist.md) — issue-by-issue checklist for turning the handoff into a demo-prep sprint.
 - [Phase 3 Demo Repo Selection](phase3-demo-repo-selection.md) — chosen first-demo repo shape, rationale, and baseline plan.

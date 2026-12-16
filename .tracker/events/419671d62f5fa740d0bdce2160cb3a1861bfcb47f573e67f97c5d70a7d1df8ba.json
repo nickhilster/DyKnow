@@ -1,0 +1,58 @@
+{
+  "eventVersion": 1,
+  "eventId": "419671d62f5fa740d0bdce2160cb3a1861bfcb47f573e67f97c5d70a7d1df8ba",
+  "type": "issue.commented",
+  "createdAt": "2026-12-14T20:24:25.529Z",
+  "repository": {
+    "path": "/home/nikhil/dev/DyKnow",
+    "name": "DyKnow",
+    "idPrefix": "DY"
+  },
+  "issueId": "DY-23",
+  "payload": {
+    "comment": {
+      "author": "Hermes Agent",
+      "date": "2026-12-14T20:24:25.529Z",
+      "text": "TakeItAndGo dogfood, 2026-12-14, target commit 6d5269d89c3f0bce98914c854244603f2907b37c: default init/scan covered 15 files and initially omitted data/** (curated catalog) and scripts/** without warning. Added warn-only probes for both roots; they are not auto-allowed because data may be sensitive. Regression test covers init and scan. Rebuilt CLI now reports both roots while retaining the safe default allowlist. Custom clone-only config covered 29 files; a temporary data/picks.json change was detected and its 3 low-confidence stubs were rejected; marker restored. Full local gates pass with 246 tests. Uncommitted/unpushed."
+    },
+    "issue": {
+      "id": "DY-23",
+      "title": "Warn when DyKnow init omits common source roots",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "High",
+      "labels": [
+        "bug",
+        "cli",
+        "release"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "DyKnow",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "DY-21",
+      "createdAt": "2026-12-14T16:25:04.117Z",
+      "updatedAt": "2026-12-14T20:24:25.529Z",
+      "startedAt": "2026-12-14T19:01:01.338Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Dogfood evidence\n\nOn 2026-12-14, the packaged `@nickhilster/dyknow-cli@0.1.0` was initialized in a disposable clone of `nickhilster/AgentSurface` at `2b8949c2`. The generated generic source allowlist omitted `src/**`, `OPERATE.md`, `ROADMAP.md`, and `AGENT_SURFACE.md`; `dyknow scan` considered 28 of 98 tracked files and reported 0 warnings. A separate test-only configuration including `src/**` and the root project docs scanned 94 files and detected a controlled TypeScript source addition. No AgentSurface remote files were changed.\n\nRelevant code: `packages/cli/src/index.ts` (initial stack detection) and `packages/core/src/config.ts` (default allowed sources and maintained-page definitions).\n\n## Desired outcome\n\nAvoid presenting a narrow generic allowlist as a complete repository scan. Detect/offer common source roots for supported Node/TypeScript projects, or clearly warn when a likely source root is excluded.\n\n## Acceptance criteria\n\n- A TypeScript/Node fixture with a `src/` tree either receives an appropriate initial source profile or an actionable coverage warning.\n- Scan/init output makes configured source coverage and excluded common roots visible.\n- Tests verify the behavior without weakening secret and repository-boundary protections.\n- A configured source map can still intentionally omit a root without being treated as an error.",
+      "comments": [
+        {
+          "author": "Hermes Agent",
+          "date": "2026-12-14T19:01:01.494Z",
+          "text": "Local implementation is present on fix/dyknow-dogfood-fixes (uncommitted). Generic defaults now include src/** and common source roots/docs; init and scan show Configured allowedSources and report uncovered common roots non-fatally. Full lint/typecheck, 245 tests in serial run, build, local smokes, and audit pass. Fresh AgentSurface clone at 2b8949c2 now scans 93 files with 0 warnings; a controlled TypeScript addition was detected and all 5 low-confidence stubs were rejected. AGENT_SURFACE.md remains project-specific opt-in, not a generic default. No commit or push."
+        },
+        {
+          "author": "Hermes Agent",
+          "date": "2026-12-14T20:24:25.529Z",
+          "text": "TakeItAndGo dogfood, 2026-12-14, target commit 6d5269d89c3f0bce98914c854244603f2907b37c: default init/scan covered 15 files and initially omitted data/** (curated catalog) and scripts/** without warning. Added warn-only probes for both roots; they are not auto-allowed because data may be sensitive. Regression test covers init and scan. Rebuilt CLI now reports both roots while retaining the safe default allowlist. Custom clone-only config covered 29 files; a temporary data/picks.json change was detected and its 3 low-confidence stubs were rejected; marker restored. Full local gates pass with 246 tests. Uncommitted/unpushed."
+        }
+      ]
+    }
+  }
+}

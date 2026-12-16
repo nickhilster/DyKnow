@@ -287,6 +287,259 @@ describe("dyknow update", () => {
     expect(stderr[0]).toContain("must stay within the workspace root");
   });
 
+  it("fails closed before drafting when a configured outputPath collides by case", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-update-"));
+    const stderr: string[] = [];
+
+    await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
+    await mkdir(join(root, "docs"), { recursive: true });
+    await writeFile(
+      join(root, "docs", "ARCHITECTURE.md"),
+      "# Existing\n",
+      "utf8",
+    );
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await writeFile(
+      join(root, "docs", "product-overview.md"),
+      "# Product Overview\n\nOld content.\n",
+      "utf8",
+    );
+    await runCli(["init", "--project-name", "Fixture"], { cwd: root });
+    await writeFile(
+      join(root, "dyknow.config.json"),
+      `${JSON.stringify(
+        {
+          $schema: "./dyknow.config.schema.json",
+          projectName: "Fixture",
+          mode: "local-only",
+          allowedSources: ["README.md", "docs/**"],
+          ignoredSources: [],
+          pages: [
+            {
+              id: "product-overview",
+              title: "Product Overview",
+              outputPath: "docs/product-overview.md",
+              audience: "mixed",
+              sources: ["README.md"],
+              reviewRules: { approvalRequired: true },
+            },
+            {
+              id: "architecture",
+              title: "Architecture",
+              outputPath: "docs/architecture.md",
+              audience: "mixed",
+              sources: ["README.md"],
+              reviewRules: { approvalRequired: true },
+            },
+          ],
+          approvalRequired: true,
+          llmProvider: "local",
+          publishTargets: [],
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    await writeFile(
+      join(root, DEFAULT_REPO_DIFF_OUTPUT_PATH),
+      `${JSON.stringify(
+        {
+          comparedAt: "2026-05-23T18:00:00.000Z",
+          rootPath: root,
+          configPath: "dyknow.config.json",
+          baseSnapshotPath: "docs/dyknow/.state/repo-map.json",
+          outputPath: DEFAULT_REPO_DIFF_OUTPUT_PATH,
+          previousScannedAt: "2026-05-23T17:00:00.000Z",
+          currentScannedAt: "2026-05-23T17:30:00.000Z",
+          addedFiles: [],
+          changedFiles: [
+            {
+              path: "README.md",
+              changes: ["line-count"],
+              before: {
+                path: "README.md",
+                kind: "markdown",
+                size: 10,
+                lineCount: 1,
+                signals: ["documentation"],
+                dependencies: [],
+              },
+              after: {
+                path: "README.md",
+                kind: "markdown",
+                size: 20,
+                lineCount: 2,
+                signals: ["documentation"],
+                dependencies: [],
+              },
+            },
+          ],
+          removedFiles: [],
+          addedWarnings: [],
+          removedWarnings: [],
+          affectedPages: [
+            {
+              pageId: "product-overview",
+              outputPath: "docs/product-overview.md",
+              matchedSourcePaths: ["README.md"],
+              reasons: ["changed-file"],
+            },
+          ],
+          summary: {
+            addedFiles: 0,
+            changedFiles: 1,
+            removedFiles: 0,
+            addedWarnings: 0,
+            removedWarnings: 0,
+          },
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    const exitCode = await runCli(["update"], {
+      cwd: root,
+      stderr: (message) => {
+        stderr.push(message);
+      },
+    });
+    const stderrText = stderr.join("\n");
+
+    expect(exitCode).toBe(1);
+    expect(stderrText).toContain("collides case-insensitively");
+    expect(stderrText).toContain("docs/architecture.md");
+    expect(stderrText).toContain("docs/ARCHITECTURE.md");
+
+    await expect(
+      readFile(join(root, DEFAULT_UPDATE_OUTPUT_PATH), "utf8"),
+    ).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("does not reject an exact-case valid outputPath", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-update-"));
+    const stderr: string[] = [];
+
+    await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
+    await mkdir(join(root, "docs"), { recursive: true });
+    await writeFile(
+      join(root, "docs", "ARCHITECTURE.md"),
+      "# Existing\n",
+      "utf8",
+    );
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await writeFile(
+      join(root, "docs", "product-overview.md"),
+      "# Product Overview\n\nOld content.\n",
+      "utf8",
+    );
+    await runCli(["init", "--project-name", "Fixture"], { cwd: root });
+    await writeFile(
+      join(root, "dyknow.config.json"),
+      `${JSON.stringify(
+        {
+          $schema: "./dyknow.config.schema.json",
+          projectName: "Fixture",
+          mode: "local-only",
+          allowedSources: ["README.md", "docs/**"],
+          ignoredSources: [],
+          pages: [
+            {
+              id: "architecture",
+              title: "Architecture",
+              outputPath: "docs/ARCHITECTURE.md",
+              audience: "mixed",
+              sources: ["README.md"],
+              reviewRules: { approvalRequired: true },
+            },
+          ],
+          approvalRequired: true,
+          llmProvider: "local",
+          publishTargets: [],
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    await writeFile(
+      join(root, DEFAULT_REPO_DIFF_OUTPUT_PATH),
+      `${JSON.stringify(
+        {
+          comparedAt: "2026-05-23T18:00:00.000Z",
+          rootPath: root,
+          configPath: "dyknow.config.json",
+          baseSnapshotPath: "docs/dyknow/.state/repo-map.json",
+          outputPath: DEFAULT_REPO_DIFF_OUTPUT_PATH,
+          previousScannedAt: "2026-05-23T17:00:00.000Z",
+          currentScannedAt: "2026-05-23T17:30:00.000Z",
+          addedFiles: [],
+          changedFiles: [
+            {
+              path: "README.md",
+              changes: ["line-count"],
+              before: {
+                path: "README.md",
+                kind: "markdown",
+                size: 10,
+                lineCount: 1,
+                signals: ["documentation"],
+                dependencies: [],
+              },
+              after: {
+                path: "README.md",
+                kind: "markdown",
+                size: 20,
+                lineCount: 2,
+                signals: ["documentation"],
+                dependencies: [],
+              },
+            },
+          ],
+          removedFiles: [],
+          addedWarnings: [],
+          removedWarnings: [],
+          affectedPages: [
+            {
+              pageId: "architecture",
+              outputPath: "docs/ARCHITECTURE.md",
+              matchedSourcePaths: ["README.md"],
+              reasons: ["changed-file"],
+            },
+          ],
+          summary: {
+            addedFiles: 0,
+            changedFiles: 1,
+            removedFiles: 0,
+            addedWarnings: 0,
+            removedWarnings: 0,
+          },
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+
+    const exitCode = await runCli(["update"], {
+      cwd: root,
+      stderr: (message) => {
+        stderr.push(message);
+      },
+    });
+
+    expect(exitCode).toBe(0);
+    expect(stderr).toEqual([]);
+    const updateText = await readFile(
+      join(root, DEFAULT_UPDATE_OUTPUT_PATH),
+      "utf8",
+    );
+    const batch = UpdateDraftBatchSchema.parse(JSON.parse(updateText));
+    expect(batch.drafts).toHaveLength(1);
+  });
+
   it("uses the BYO provider in connected mode when OpenAI env vars are configured", async () => {
     const root = await mkdtemp(join(tmpdir(), "dyknow-update-"));
 

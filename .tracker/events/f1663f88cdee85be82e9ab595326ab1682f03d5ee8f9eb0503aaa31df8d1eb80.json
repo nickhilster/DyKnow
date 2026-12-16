@@ -1,0 +1,53 @@
+{
+  "eventVersion": 1,
+  "eventId": "f1663f88cdee85be82e9ab595326ab1682f03d5ee8f9eb0503aaa31df8d1eb80",
+  "type": "issue.commented",
+  "createdAt": "2026-12-13T22:25:58.309Z",
+  "repository": {
+    "path": "/home/nikhil/dev/DyKnow",
+    "name": "DyKnow",
+    "idPrefix": "DY"
+  },
+  "issueId": "DY-5",
+  "payload": {
+    "comment": {
+      "author": "nikhil",
+      "date": "2026-12-13T22:25:58.309Z",
+      "text": "Local evidence on 2026-12-13, branch fix/audit-vsce-advisories: retired the deprecated @vscode/vsce packaging path instead of using its vulnerable dependency chain or a prerelease. npm ci completed; local npm policy warned that postinstall scripts for @biomejs/biome and esbuild were not run. Subsequent npm audit --audit-level=high reported 0 vulnerabilities; npm run lint passed; npm test passed (30 files, 229 tests); npm run build, npm run smoke:quickstart, and npm run smoke:packed-install passed. CI now includes packaged-install smoke on Linux/macOS/Windows, but this branch is unpushed and remote CI is pending. No audit threshold or ignore rule was changed."
+    },
+    "issue": {
+      "id": "DY-5",
+      "title": "Resolve dependency audit findings and restore green main CI",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "high",
+      "labels": [
+        "security",
+        "ci",
+        "release"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "DyKnow",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "DY-1",
+      "createdAt": "2026-12-13T16:41:00.449Z",
+      "updatedAt": "2026-12-13T22:25:58.309Z",
+      "startedAt": "2026-12-13T22:25:58.264Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "At the reviewed main SHA, local `npm audit` reported 6 vulnerabilities (3 moderate, 1 high, 2 critical); CI fails on Ubuntu/Node 22 at `npm audit --audit-level=high`. Do not weaken or bypass the audit gate.\n\n### Scope\nUpdate affected direct/transitive dependencies deliberately, review semver-major upgrade implications, and keep the supported Node/platform matrix intact.\n\n### Acceptance criteria\n- `npm audit --audit-level=high` passes on the lockfile.\n- Lint, all tests, build, README quickstart smoke, and global/install smoke pass locally.\n- GitHub CI passes on its required Linux/macOS/Windows and Node matrix.\n- Dependency changes and any unavoidable residual moderate advisories are documented.\n- Audit threshold or workflow is not weakened to obtain green status.",
+      "comments": [
+        {
+          "author": "nikhil",
+          "date": "2026-12-13T22:25:58.309Z",
+          "text": "Local evidence on 2026-12-13, branch fix/audit-vsce-advisories: retired the deprecated @vscode/vsce packaging path instead of using its vulnerable dependency chain or a prerelease. npm ci completed; local npm policy warned that postinstall scripts for @biomejs/biome and esbuild were not run. Subsequent npm audit --audit-level=high reported 0 vulnerabilities; npm run lint passed; npm test passed (30 files, 229 tests); npm run build, npm run smoke:quickstart, and npm run smoke:packed-install passed. CI now includes packaged-install smoke on Linux/macOS/Windows, but this branch is unpushed and remote CI is pending. No audit threshold or ignore rule was changed."
+        }
+      ]
+    }
+  }
+}

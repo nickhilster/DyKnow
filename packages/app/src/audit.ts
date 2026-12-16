@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, realpath } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { promisify } from "node:util";
 
 import { AuditLogEntrySchema } from "@dyknow/core";
@@ -60,39 +60,52 @@ export async function resolveAuditActor(rootPath: string): Promise<AuditActor> {
   return { actor: "unknown", source: "default" };
 }
 
-export async function resolveRuntimeAuditPath(rootPath: string) {
+export async function resolveGitLocalPath(
+  rootPath: string,
+  gitRelativePath: string,
+) {
   try {
     const [gitDirResult, gitPathResult] = await Promise.all([
       execFileAsync("git", ["rev-parse", "--absolute-git-dir"], {
         cwd: rootPath,
         encoding: "utf8",
       }),
-      execFileAsync(
-        "git",
-        ["rev-parse", "--git-path", DEFAULT_RUNTIME_AUDIT_LOG_PATH],
-        {
-          cwd: rootPath,
-          encoding: "utf8",
-        },
-      ),
+      execFileAsync("git", ["rev-parse", "--git-path", gitRelativePath], {
+        cwd: rootPath,
+        encoding: "utf8",
+      }),
     ]);
     const gitPath = gitPathResult.stdout.trim();
     // git reports canonical paths, so compare canonical forms. Otherwise a
     // symlinked root (macOS /var -> /private/var) or a Windows 8.3 short
-    // name looks like an escape and the runtime log is silently dropped.
+    // name looks like an escape and the runtime file is silently dropped.
     const [realRootPath, realGitDir] = await Promise.all([
       realpath(rootPath),
       realpath(resolve(rootPath, gitDirResult.stdout.trim())),
     ]);
 
-    if (!isPathInsideDirectory(realGitDir, resolve(realRootPath, gitPath))) {
-      throw new Error("Runtime audit log path escaped the git directory.");
+    const absoluteGitPath = resolve(realRootPath, gitPath);
+    if (!isPathInsideDirectory(realGitDir, absoluteGitPath)) {
+      throw new Error("Git-local DyKnow path escaped the git directory.");
     }
 
-    return resolve(rootPath, gitPath);
+    const relativeGitPath = relative(realGitDir, absoluteGitPath);
+    await resolveWorkspacePath(
+      realGitDir,
+      relativeGitPath,
+      "Git-local DyKnow path",
+    );
+
+    // Preserve the workspace's original path spelling for callers that format
+    // this path for humans (for example, a /var -> /private/var symlink).
+    return resolve(rootPath, relative(realRootPath, absoluteGitPath));
   } catch {
     return undefined;
   }
+}
+
+export async function resolveRuntimeAuditPath(rootPath: string) {
+  return resolveGitLocalPath(rootPath, DEFAULT_RUNTIME_AUDIT_LOG_PATH);
 }
 
 export async function appendAuditEntries(options: {

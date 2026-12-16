@@ -52,6 +52,89 @@ describe("dyknow init", () => {
     expect(schema.title).toBe("DyKnow Config");
   });
 
+  it("includes the source root for a generic Node and TypeScript repository", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-init-source-roots-"));
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "package.json"),
+      JSON.stringify({
+        name: "fixture",
+        devDependencies: { typescript: "^5.8.3" },
+      }),
+      "utf8",
+    );
+
+    const exitCode = await runCli(["init", "--project-name", "Fixture"], {
+      cwd: root,
+      stdout: (message) => stdout.push(message),
+      stderr: (message) => stderr.push(message),
+    });
+    const config = JSON.parse(
+      await readFile(join(root, DYKNOW_CONFIG_FILE_NAME), "utf8"),
+    ) as {
+      allowedSources: string[];
+      pages: { id: string; sources: string[] }[];
+    };
+
+    expect(exitCode).toBe(0);
+    expect(stderr).toEqual([]);
+    expect(stdout.join("\n")).toContain("generic stack profile");
+    expect(config.allowedSources).toContain("src/**");
+    expect(
+      config.pages.find((page) => page.id === "architecture")?.sources,
+    ).toContain("src/**");
+  });
+
+  it("warns when common data and automation roots exist outside generic defaults", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-init-data-roots-"));
+    const initOutput: string[] = [];
+    const scanOutput: string[] = [];
+    await mkdir(join(root, "data"), { recursive: true });
+    await mkdir(join(root, "scripts"), { recursive: true });
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await writeFile(join(root, "data", "catalog.json"), "[]\n", "utf8");
+    await writeFile(
+      join(root, "scripts", "refresh.mjs"),
+      "export const refresh = true;\n",
+      "utf8",
+    );
+
+    const initExitCode = await runCli(["init", "--project-name", "Fixture"], {
+      cwd: root,
+      stdout: (message) => initOutput.push(message),
+    });
+    const scanExitCode = await runCli(["scan"], {
+      cwd: root,
+      stdout: (message) => scanOutput.push(message),
+    });
+    const initText = initOutput.join("\n");
+    const scanText = scanOutput.join("\n");
+
+    expect(initExitCode).toBe(0);
+    expect(scanExitCode).toBe(0);
+    for (const output of [initText, scanText]) {
+      expect(output).toContain("data/**");
+      expect(output).toContain("scripts/**");
+      expect(output).toContain("intentional omission is fine");
+    }
+  });
+
+  it("shows Configured allowedSources in init output", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-init-"));
+    const stdout: string[] = [];
+
+    const exitCode = await runCli(["init", "--project-name", "Fixture"], {
+      cwd: root,
+      stdout: (message) => stdout.push(message),
+    });
+
+    expect(exitCode).toBe(0);
+    const output = stdout.join("\n");
+    expect(output).toContain("Configured allowedSources:");
+  });
+
   it("refuses to overwrite existing config artifacts without --force", async () => {
     const root = await mkdtemp(join(tmpdir(), "dyknow-init-"));
     const stderr: string[] = [];

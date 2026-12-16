@@ -249,6 +249,23 @@ function formatIssue(issue: z.ZodIssue): string {
   return `${path}: ${issue.message}`;
 }
 
+export const DEFAULT_SOURCE_ROOT_PATTERNS = [
+  "src/**",
+  "app/**",
+  "lib/**",
+  "server/**",
+  "routes/**",
+  "api/**",
+  "examples/**",
+] as const;
+
+export const DEFAULT_ROOT_DOCUMENT_PATTERNS = [
+  "OPERATE.md",
+  "ROADMAP.md",
+  "SPEC.md",
+  "ARCHITECTURE.md",
+] as const;
+
 function createDefaultMaintainedPages() {
   return [
     {
@@ -256,7 +273,13 @@ function createDefaultMaintainedPages() {
       title: "Product Overview",
       outputPath: "docs/product-overview.md",
       audience: "mixed",
-      sources: ["README.md", "docs/**", "packages/**"],
+      sources: [
+        "README.md",
+        ...DEFAULT_ROOT_DOCUMENT_PATTERNS,
+        "docs/**",
+        "packages/**",
+        ...DEFAULT_SOURCE_ROOT_PATTERNS,
+      ],
       reviewRules: {
         approvalRequired: true,
       },
@@ -266,7 +289,14 @@ function createDefaultMaintainedPages() {
       title: "Feature Map",
       outputPath: "docs/feature-map.md",
       audience: "mixed",
-      sources: ["README.md", "docs/**", "packages/**", ".github/**"],
+      sources: [
+        "README.md",
+        ...DEFAULT_ROOT_DOCUMENT_PATTERNS,
+        "docs/**",
+        "packages/**",
+        ".github/**",
+        ...DEFAULT_SOURCE_ROOT_PATTERNS,
+      ],
       reviewRules: {
         approvalRequired: true,
       },
@@ -276,7 +306,15 @@ function createDefaultMaintainedPages() {
       title: "Architecture",
       outputPath: "docs/architecture.md",
       audience: "mixed",
-      sources: ["README.md", "docs/**", "packages/**", "package.json"],
+      sources: [
+        "README.md",
+        "ARCHITECTURE.md",
+        "docs/**",
+        "packages/**",
+        "package.json",
+        "tsconfig*.json",
+        ...DEFAULT_SOURCE_ROOT_PATTERNS,
+      ],
       reviewRules: {
         approvalRequired: true,
       },
@@ -286,7 +324,14 @@ function createDefaultMaintainedPages() {
       title: "Setup Guide",
       outputPath: "docs/setup-guide.md",
       audience: "external",
-      sources: ["README.md", "docs/**", "package.json", "packages/**"],
+      sources: [
+        "README.md",
+        "OPERATE.md",
+        "docs/**",
+        "package.json",
+        "packages/**",
+        ...DEFAULT_SOURCE_ROOT_PATTERNS,
+      ],
       reviewRules: {
         approvalRequired: true,
       },
@@ -300,9 +345,11 @@ function createDefaultMaintainedPages() {
         "README.md",
         "AGENTS.md",
         "CLAUDE.md",
+        ...DEFAULT_ROOT_DOCUMENT_PATTERNS,
         ".github/**",
         "docs/**",
         "packages/**",
+        ...DEFAULT_SOURCE_ROOT_PATTERNS,
       ],
       reviewRules: {
         approvalRequired: true,
@@ -318,9 +365,11 @@ function createBaseAllowedSources(): string[] {
     "CLAUDE.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
+    ...DEFAULT_ROOT_DOCUMENT_PATTERNS,
     ".github/**",
     "docs/**",
     "packages/**",
+    ...DEFAULT_SOURCE_ROOT_PATTERNS,
     "package.json",
     "package-lock.json",
     "pnpm-lock.yaml",

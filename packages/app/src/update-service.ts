@@ -16,7 +16,11 @@ import {
 } from "@dyknow/core";
 import { DYKNOW_CONFIG_FILE_NAME } from "@dyknow/core";
 
-import { formatRelativePath, resolveWorkspacePath } from "./security.js";
+import {
+  findExistingWorkspacePathCaseInsensitive,
+  formatRelativePath,
+  resolveWorkspacePath,
+} from "./security.js";
 
 function parseRepoDiffSnapshot(
   snapshotText: string,
@@ -150,6 +154,27 @@ export async function createUpdateDraftBatch(options: {
     diffText,
     formatRelativePath(rootPath, diffPath),
   );
+  for (const page of config.pages) {
+    const existingPath = await findExistingWorkspacePathCaseInsensitive(
+      rootPath,
+      page.outputPath,
+      "Page output path",
+    );
+    if (existingPath) {
+      const expected = (await resolveWorkspacePath(
+        rootPath,
+        page.outputPath,
+        "Page output path",
+      )) as string;
+      const expectedRel = formatRelativePath(rootPath, expected);
+      if (existingPath.normalize("NFC") !== expectedRel.normalize("NFC")) {
+        throw new Error(
+          `Page output path "${expectedRel}" collides case-insensitively with existing path "${existingPath}". Refusing to draft; choose a distinct outputPath in dyknow.config.json.`,
+        );
+      }
+    }
+  }
+
   const drafts = [];
   let totalAttempts = 0;
   let totalDurationMs = 0;

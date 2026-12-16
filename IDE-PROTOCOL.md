@@ -199,7 +199,7 @@ Both tools expose a **self-contained file any IDE can preview**. No editor API i
 
 - **Default path:** `dyknow-progress-status.html` in repo root (`packages/app/src/status-service.ts: DEFAULT_STATUS_OUTPUT_PATH`). Override via `dyknow status --output <path>`.
 - **Contents:** Repo metadata (branch, HEAD, dirty), diff summary, proposal table (with `draftKind` stub badge and confidence), audit recent entries. Built via `renderStatusHtml` from live `repoDiff`, `updateProposals`, `auditLog` + `git metadata`.
-- **Bug — Issue #6:** `dyknow commit` sweeps `dyknow-progress-status.html` into the approved-updates commit when the file is at the repo root and the worktree is dirty. Fix (planned): `dyknow commit` must ignore `DEFAULT_STATUS_OUTPUT_PATH` when staging `Published` proposals — add it to the `ignoredSources` equivalent or to the commit's `git add` allowlist exclusion. Until fixed, the file should be previewed but not committed automatically.
+- **Status and commit safety:** `dyknow status` records an in-repository report's path and content hash in Git-local metadata. `dyknow commit` excludes only a matching registered report unless that exact path is also a configured page output with an approved proposal. Rerun status to register older reports; edited or unregistered reports and other unapproved worktree changes block commit. Explicit external CLI `--output` is opt-in, while MCP remains workspace-confined. GitHub issue #6 is still open; no remote issue update or closure was performed here.
 
 ### TrackerBuddy: `.tracker/board.html`
 
@@ -260,7 +260,7 @@ If a proposed feature needs an editor-specific API, it does not go in.
 | **T1, T10, T12** | TrackerBuddy CLI | `init`, `scan`, `board` lack `--json` | High | Add per §2. |
 | **T-MCP** | TrackerBuddy MCP | No MCP server | **High** | Build `trackerbuddy-mcp` per §3. Reuse DyKnow's `server.ts` framing helpers (newline + Content-Length), tool wiring, and error codes. |
 | **D-MCP-version** | DyKnow MCP | `structuredContent` not version-contracted | Medium | Echo the same `contract`/`reportVersion` the CLI `--json` will use, so CLI and MCP agree. |
-| **H-DyKnow-#6** | DyKnow HTML | `dyknow commit` stages root `dyknow-progress-status.html` | **High (bug)** | Fix `commit` allowlist to exclude `DEFAULT_STATUS_OUTPUT_PATH` (and any `status --output` alternate) before `git add`. Add test covering root output. |
+| **H-DyKnow-#6** | DyKnow HTML | Historical issue: generated status reports could enter approved-updates commits | **Resolved in code; GitHub issue open** | Only a matching Git-local path/content-hash registration is excluded; the exact path is staged if it is also an approved configured output. Older reports must be regenerated; edited/unregistered reports block. Explicit external CLI output is opt-in; MCP remains workspace-confined. Update GitHub issue #6 only through an authorized follow-up. |
 | **H-Tracker-#1 (PR #20)** | TrackerBuddy HTML | `board.html` injection — **fixed in PR #20** `prep/public-readiness` @ `fff6189` (73/73 tests, 2026-10-27), based on `master` @ `efef393` | **High (security) — verify only** | Verify PR #20 against current `master` (`efef393`), confirm its regression tests cover labels/hrefs, and prepare for merge. No new sanitizer code. Merge waits for Nik. |
 | **PM-Placement** | Both repos | Workspace root settled as `C:\dev\` (`C:\dev\DyKnow` @ `7421e4f`, `C:\dev\trackerbuddy` @ `efef393`) + `C:\dev\temp`, `C:\dev\npm-cache`. `C:\Users\nick_\dev\` `RX` on sandbox is accepted constraint, not a fix. | Info | No action. Keep clones at `C:\dev\`. Brief's `C:\Users\nick_\dev\` not used. |
 | **PM-Schannel** | Both repos | `git` via `https` through `127.0.0.1` proxy fails with `schannel: AcquireCredentialsHandle` unless `http.sslBackend=openssl` | Info | Documented workaround: `git -c http.sslBackend=openssl` (repo-local `.gitconfig` acceptable). |
@@ -270,5 +270,5 @@ If a proposed feature needs an editor-specific API, it does not go in.
 
 ---
 
-*Approved 2026-12-08. Next steps per `zed-corrections-1.md` order: (1) this draft's corrections → (2) clean test baselines → (3) PR #20 verification → (4) DyKnow #6 fix → (5) TrackerBuddy polish tickets → (6) VS Code deprecation + CHANGELOG + Cloud demo-credential inventory. Each slice reports per the rules (local commits only, no pushes).*
+*Approved 2026-12-08. The original next-step list is historical: the DyKnow #6 implementation is now present and described in §4/§6, while GitHub issue #6 remains open pending an authorized update. Other protocol gaps remain listed in §6.*
 

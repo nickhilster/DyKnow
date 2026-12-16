@@ -56,7 +56,7 @@ afterEach(() => {
   }
 });
 
-describe("@dyknow/mcp-server", () => {
+describe("@nickhilster/dyknow-mcp-server", () => {
   it("lists the read-only tool surface", () => {
     expect(createToolDefinitions().map((tool) => tool.name)).toEqual([
       "dyknow_scan",
@@ -773,4 +773,40 @@ describe("@dyknow/mcp-server", () => {
       ]),
     ).toContain("dyknow/mcp-test-pr");
   }, 20000);
+
+  it("rejects an outside outputPath for dyknow_status over MCP", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-mcp-status-outside-"));
+    const externalPath = join(
+      tmpdir(),
+      `dyknow-mcp-external-${Date.now()}.html`,
+    );
+
+    await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+    await runGit(root, ["init"]);
+    await runGit(root, ["config", "user.name", "DyKnow Test"]);
+    await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+    await runGit(root, ["branch", "-M", "main"]);
+    await runGit(root, ["add", "."]);
+    await runGit(root, ["commit", "-m", "chore: fixture"]);
+
+    const response = await handleJsonRpcRequest(
+      {
+        id: 99,
+        method: "tools/call",
+        params: {
+          name: "dyknow_status",
+          arguments: {
+            outputPath: externalPath,
+          },
+        },
+      },
+      { cwd: root },
+    );
+
+    expect(response?.error).toBeDefined();
+    expect(response?.error?.message).toContain(
+      "must stay within the workspace",
+    );
+  });
 });

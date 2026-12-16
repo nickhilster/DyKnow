@@ -523,4 +523,113 @@ describe("dyknow scan", () => {
       }),
     ]);
   });
+
+  it("shows Configured allowedSources in scan output", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-scan-"));
+    const stdout: string[] = [];
+
+    await mkdir(join(root, "docs"), { recursive: true });
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+
+    await runCli(["init", "--project-name", "Fixture"], { cwd: root });
+
+    const exitCode = await runCli(["scan"], {
+      cwd: root,
+      stdout: (message) => {
+        stdout.push(message);
+      },
+    });
+
+    expect(exitCode).toBe(0);
+    const output = stdout.join("\n");
+    expect(output).toContain("Configured allowedSources:");
+  });
+
+  it("prints excluded-roots note and still succeeds when src/ exists but is not covered", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-scan-"));
+    const stdout: string[] = [];
+
+    await mkdir(join(root, "docs"), { recursive: true });
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "src", "index.ts"),
+      "export const x = 1;\n",
+      "utf8",
+    );
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+
+    await runCli(["init", "--project-name", "Fixture"], { cwd: root });
+
+    await writeFile(
+      join(root, "dyknow.config.json"),
+      JSON.stringify(
+        {
+          $schema: "./dyknow.config.schema.json",
+          projectName: "Fixture",
+          mode: "local-only",
+          allowedSources: ["README.md"],
+          ignoredSources: [],
+          pages: [
+            {
+              id: "agent-context",
+              title: "AI Agent Context",
+              outputPath: "AGENTS.md",
+              audience: "agent",
+              sources: ["README.md"],
+              reviewRules: { approvalRequired: true },
+            },
+          ],
+          approvalRequired: true,
+          llmProvider: "local",
+          publishTargets: [],
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+
+    const exitCode = await runCli(["scan"], {
+      cwd: root,
+      stdout: (message) => {
+        stdout.push(message);
+      },
+    });
+    const output = stdout.join("\n");
+
+    expect(exitCode).toBe(0);
+    expect(output).toContain("Configured allowedSources:");
+    expect(output).toContain("Note: common source roots exist on disk");
+    expect(output).toContain("src/**");
+    expect(output).toContain("intentional omission is fine");
+  });
+
+  it("does not print a false excluded-roots note when src/ is covered", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-scan-"));
+    const stdout: string[] = [];
+
+    await mkdir(join(root, "docs"), { recursive: true });
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(
+      join(root, "src", "index.ts"),
+      "export const x = 1;\n",
+      "utf8",
+    );
+    await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+
+    await runCli(["init", "--project-name", "Fixture"], { cwd: root });
+
+    const exitCode = await runCli(["scan"], {
+      cwd: root,
+      stdout: (message) => {
+        stdout.push(message);
+      },
+    });
+    const output = stdout.join("\n");
+
+    expect(exitCode).toBe(0);
+    expect(output).toContain("Configured allowedSources:");
+    expect(output).toContain("src/**");
+    expect(output).not.toContain("Note: common source roots exist on disk");
+  });
 });

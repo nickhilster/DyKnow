@@ -3,10 +3,13 @@ import { basename, dirname, relative, resolve } from "node:path";
 import { stdin as input, stdout as output } from "node:process";
 import { createInterface } from "node:readline/promises";
 
+import { findExistingWorkspacePathCaseInsensitive } from "@dyknow/app";
 import {
   DEFAULT_IGNORED_SOURCE_PATTERNS,
   DEFAULT_REPO_DIFF_OUTPUT_PATH,
   DEFAULT_REPO_MAP_OUTPUT_PATH,
+  DEFAULT_ROOT_DOCUMENT_PATTERNS,
+  DEFAULT_SOURCE_ROOT_PATTERNS,
   DEFAULT_UPDATE_OUTPUT_PATH,
   DYKNOW_CONFIG_FILE_NAME,
   DYKNOW_CONFIG_SCHEMA_FILE_NAME,
@@ -19,11 +22,7 @@ import {
   renderDyknowConfigJsonSchema,
 } from "@dyknow/core";
 
-import {
-  type CloudSyncConfig,
-  createCloudSyncResult,
-  resolveCloudSyncOptions,
-} from "@dyknow/app";
+import { INCLUDE_CLOUD_SYNC } from "./build-flags.js";
 import { createCommitResult, parseCommitOptions } from "./commit.js";
 import { runDemoSmoke } from "./demo-smoke.js";
 import { createRepoDiff, parseDiffOptions } from "./diff.js";
@@ -51,7 +50,11 @@ import {
 } from "./review.js";
 import { scanWorkspace } from "./scan.js";
 import { resolveWorkspacePath } from "./security.js";
-import { createStatusReport, parseStatusOptions } from "./status.js";
+import {
+  DEFAULT_STATUS_OUTPUT_PATH,
+  createStatusReport,
+  parseStatusOptions,
+} from "./status.js";
 import { createUpdateDraftBatch, parseUpdateOptions } from "./update.js";
 
 export const PLANNED_COMMANDS = [] as const;
@@ -76,14 +79,6 @@ type ScanOptions = {
   configPath: string;
   outputPath: string;
   failOn: RepoMapWarning["code"][];
-};
-
-type CloudSyncOptions = {
-  password?: string;
-  apiBaseUrl?: string;
-  email?: string;
-  organizationSlug?: string;
-  workspaceSlug?: string;
 };
 
 function defaultWriter(message: string) {
@@ -162,100 +157,6 @@ function parseInitOptions(args: readonly string[]): InitOptions {
   }
 
   return { force, interactive, mode };
-}
-
-function parseCloudSyncOptions(args: readonly string[]): CloudSyncOptions {
-  let apiBaseUrl: string | undefined;
-  let email: string | undefined;
-  let organizationSlug: string | undefined;
-  let password: string | undefined;
-  let workspaceSlug: string | undefined;
-
-  for (let index = 0; index < args.length; index += 1) {
-    const argument = args[index];
-
-    if (argument === "--api") {
-      const value = args[index + 1];
-      if (!value) {
-        throw new Error("Missing value for --api.");
-      }
-      apiBaseUrl = value;
-      index += 1;
-      continue;
-    }
-
-    if (argument === "--email") {
-      const value = args[index + 1];
-      if (!value) {
-        throw new Error("Missing value for --email.");
-      }
-      email = value;
-      index += 1;
-      continue;
-    }
-
-    if (argument === "--organization") {
-      const value = args[index + 1];
-      if (!value) {
-        throw new Error("Missing value for --organization.");
-      }
-      organizationSlug = value;
-      index += 1;
-      continue;
-    }
-
-    if (argument === "--password") {
-      const value = args[index + 1];
-      if (!value) {
-        throw new Error("Missing value for --password.");
-      }
-      password = value;
-      index += 1;
-      continue;
-    }
-
-    if (argument === "--workspace") {
-      const value = args[index + 1];
-      if (!value) {
-        throw new Error("Missing value for --workspace.");
-      }
-      workspaceSlug = value;
-      index += 1;
-      continue;
-    }
-
-    throw new Error(`Unknown cloud sync option: ${argument}`);
-  }
-
-  const result: CloudSyncOptions = {};
-  if (apiBaseUrl) {
-    result.apiBaseUrl = apiBaseUrl;
-  }
-  if (email) {
-    result.email = email;
-  }
-  if (organizationSlug) {
-    result.organizationSlug = organizationSlug;
-  }
-  if (password) {
-    result.password = password;
-  }
-  if (workspaceSlug) {
-    result.workspaceSlug = workspaceSlug;
-  }
-  return result;
-}
-
-async function readCloudConfig(cwd: string): Promise<CloudSyncConfig> {
-  const configPath = resolve(cwd, DYKNOW_CONFIG_FILE_NAME);
-  try {
-    const raw = JSON.parse(await readFile(configPath, "utf8")) as {
-      cloud?: CloudSyncConfig;
-    };
-    return raw.cloud ?? {};
-  } catch {
-    return {};
-  }
 }
 
 type DetectedStack = {
@@ -489,6 +390,48 @@ function parseScanOptions(args: readonly string[]): ScanOptions {
   return { configPath, outputPath, failOn: [...failOn] };
 }
 
+async function findExcludedCommonRoots(
+  cwd: string,
+  allowedSources: readonly string[],
+): Promise<string[]> {
+  const { matchesGlob } = await import("node:path");
+  // Warn about these common roots without implicitly allowing them because
+  // data directories may contain material a user does not want scanned.
+  const optionalSourceRootPatterns = ["data/**", "scripts/**"];
+  const probeMap: Array<{ pattern: string; probe: string }> = [
+    ...[...DEFAULT_SOURCE_ROOT_PATTERNS, ...optionalSourceRootPatterns].map(
+      (pattern) => ({
+        pattern,
+        probe: pattern.replace(/\/\*\*$/, "/__dyknow_probe"),
+      }),
+    ),
+    ...[...DEFAULT_ROOT_DOCUMENT_PATTERNS].map((pattern) => ({
+      pattern,
+      probe: pattern,
+    })),
+  ];
+  const excluded: string[] = [];
+  for (const { pattern, probe } of probeMap) {
+    const checkPath = pattern.endsWith("/**")
+      ? resolve(cwd, pattern.replace(/\/\*\*$/, ""))
+      : resolve(cwd, probe);
+    if (!(await pathExists(checkPath))) {
+      continue;
+    }
+    const isCovered = allowedSources.some((allowed) =>
+      matchesGlob(probe, allowed),
+    );
+    if (!isCovered) {
+      excluded.push(pattern);
+    }
+  }
+  return excluded;
+}
+
+function formatExcludedRootsNotice(excluded: readonly string[]): string {
+  return `Note: common source roots exist on disk but are not covered by allowedSources: ${excluded.join(", ")}. Add them to allowedSources in dyknow.config.json if they contain source material; intentional omission is fine.`;
+}
+
 function formatBlockingWarnings(
   warnings: readonly RepoMapWarning[],
   failOn: readonly RepoMapWarning["code"][],
@@ -515,7 +458,14 @@ function formatBlockingWarnings(
   return `Blocking warnings prevented a clean scan: ${summary}.`;
 }
 
+function getStatusExternalExamplePath(): string {
+  return process.platform === "win32"
+    ? "C:/temp/dyknow-status.html"
+    : "/tmp/dyknow-status.html";
+}
+
 function formatHelp(): string {
+  const statusExample = getStatusExternalExamplePath();
   const lines = [
     "DyKnow Local CLI",
     "",
@@ -527,12 +477,16 @@ function formatHelp(): string {
     "- dyknow review [--input <path>] [--output <path>] [--approve|--reject|--escalate|--skip|--regenerate] (--all | --page <id>...)",
     "- dyknow review [--input <path>] [--output <path>] --edit --page <id> (--text <value> | --editor)",
     "- dyknow log [--input <path>] [--limit <count>] [--source <all|committed|runtime>] [--action <all|review|publish>]",
-    "- dyknow status [--output <path>]",
+    `- dyknow status [--output <path>]  (default: dyknow-progress-status.html at repo root; may appear as an untracked/worktree change if not tracked or ignored; DyKnow does not edit .gitignore; use --output ${statusExample} to keep reports outside the repo)`,
     "- dyknow monitor status|health|config",
     "- dyknow monitor alert [--webhook-url <url>]",
     "- dyknow commit [--input <path>] [--message <text>] [--allow-high-risk]",
     "- dyknow pr [--input <path>] [--base <branch>] [--branch <name>] [--message <text>] [--title <text>] [--allow-high-risk]",
-    "- dyknow cloud-sync [--api <url>] [--email <value>] [--password <value>] [--organization <slug>] [--workspace <slug>]",
+    ...(INCLUDE_CLOUD_SYNC
+      ? [
+          "- dyknow cloud-sync [--api <url>] [--email <value>] [--password <value>] [--organization <slug>] [--workspace <slug>]",
+        ]
+      : []),
     "- dyknow demo-smoke [--workspace <path>] [--config <path>] [--handoff <path>] [--checklist <path>] [--index <path>] [--log <path>]",
     "",
     `Default repo diff output: ${DEFAULT_REPO_DIFF_OUTPUT_PATH}`,
@@ -592,7 +546,8 @@ async function handleInit(args: readonly string[], context?: CliContext) {
   });
   const { pages, redirected } = await redirectExistingPageOutputs(
     initialConfig.pages,
-    (path) => pathExists(resolve(cwd, path)),
+    (path) =>
+      findExistingWorkspacePathCaseInsensitive(cwd, path, "Page output path"),
   );
   const config = { ...initialConfig, pages };
 
@@ -602,8 +557,13 @@ async function handleInit(args: readonly string[], context?: CliContext) {
   stdout(
     `Created ${relative(cwd, configPath)} and ${relative(cwd, schemaPath)} for project ${initSelection.projectName} using the ${initSelection.stackProfile} stack profile. ${detectedStack.reason}`,
   );
+  stdout(`Configured allowedSources: ${config.allowedSources.join(", ")}`);
   for (const redirect of redirected) {
     stdout(formatRedirectNotice(redirect));
+  }
+  const excluded = await findExcludedCommonRoots(cwd, config.allowedSources);
+  if (excluded.length > 0) {
+    stdout(formatExcludedRootsNotice(excluded));
   }
   return 0;
 }
@@ -642,6 +602,16 @@ async function handleScan(args: readonly string[], context?: CliContext) {
     stdout(
       `Scanned ${repoMap.files.length} files and wrote ${relative(cwd, outputPath)} with ${repoMap.warnings.length} warning(s).`,
     );
+    stdout(`Configured allowedSources: ${config.allowedSources.join(", ")}`);
+    {
+      const excluded = await findExcludedCommonRoots(
+        cwd,
+        config.allowedSources,
+      );
+      if (excluded.length > 0) {
+        stdout(formatExcludedRootsNotice(excluded));
+      }
+    }
 
     const blockingWarningMessage = formatBlockingWarnings(
       repoMap.warnings,
@@ -833,11 +803,30 @@ async function handleStatus(args: readonly string[], context?: CliContext) {
   try {
     const options = parseStatusOptions(args);
     const result = await createStatusReport({
+      allowExternalOutput: options.outputPathExplicit,
       cwd,
       outputPath: options.outputPath,
     });
 
-    stdout(`Generated DyKnow status report at ${result.outputPath}.`);
+    const isExternalOutput =
+      result.outputPath.startsWith("/") ||
+      /^[A-Za-z]:\//u.test(result.outputPath);
+    const isDefaultOutput =
+      !isExternalOutput && result.outputPath === DEFAULT_STATUS_OUTPUT_PATH;
+    const externalExample = getStatusExternalExamplePath();
+    if (isExternalOutput) {
+      stdout(
+        `Generated DyKnow status report at ${result.outputPath} (outside repository).`,
+      );
+    } else if (isDefaultOutput) {
+      stdout(
+        `Generated DyKnow status report at ${result.outputPath} (may appear as an untracked/worktree change if not tracked or ignored; excluded from dyknow commit unless this path is also a configured page output with an approved proposal; edits after generation block commit; DyKnow does not edit .gitignore — use --output ${externalExample} to keep reports outside the repository).`,
+      );
+    } else {
+      stdout(
+        `Generated DyKnow status report at ${result.outputPath} (may appear as an untracked/worktree change if not tracked or ignored; excluded from dyknow commit unless this path is also a configured page output with an approved proposal; edits after generation block commit; unrelated unapproved worktree changes still block commit — use --output ${externalExample} to keep reports outside the repository).`,
+      );
+    }
     return 0;
   } catch (error) {
     stderr(error instanceof Error ? error.message : "Unknown status error.");
@@ -873,38 +862,6 @@ async function handlePr(args: readonly string[], context?: CliContext) {
     return 0;
   } catch (error) {
     stderr(error instanceof Error ? error.message : "Unknown pr error.");
-    return 1;
-  }
-}
-
-async function handleCloudSync(args: readonly string[], context?: CliContext) {
-  const { cwd, stderr, stdout } = getContext(context);
-
-  try {
-    const cliOptions = parseCloudSyncOptions(args);
-    const configOptions = await readCloudConfig(cwd);
-    const resolvedOptions = resolveCloudSyncOptions({
-      cli: cliOptions,
-      config: configOptions,
-      cwd,
-    });
-    const result = await createCloudSyncResult({
-      apiBaseUrl: resolvedOptions.apiBaseUrl,
-      ...(resolvedOptions.cwd ? { cwd: resolvedOptions.cwd } : {}),
-      email: resolvedOptions.email,
-      organizationSlug: resolvedOptions.organizationSlug,
-      password: resolvedOptions.password,
-      workspaceSlug: resolvedOptions.workspaceSlug,
-    });
-
-    stdout(
-      `Synced ${result.runsRecorded} run(s), ${result.updateBatchesRecorded} update batch(es), and ${result.eventsRecorded} event(s) to Cloud.`,
-    );
-    return 0;
-  } catch (error) {
-    stderr(
-      error instanceof Error ? error.message : "Unknown cloud sync error.",
-    );
     return 1;
   }
 }
@@ -985,7 +942,8 @@ export async function runCli(
     return handlePr(commandArgs, context);
   }
 
-  if (command === "cloud-sync") {
+  if (INCLUDE_CLOUD_SYNC && command === "cloud-sync") {
+    const { handleCloudSync } = await import("./cloud-sync-command.js");
     return handleCloudSync(commandArgs, context);
   }
 

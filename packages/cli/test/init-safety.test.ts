@@ -20,16 +20,15 @@ describe("redirectExistingPageOutputs", () => {
   ];
 
   it("leaves every page alone when no output file exists", async () => {
-    const result = await redirectExistingPageOutputs(pages, async () => false);
+    const result = await redirectExistingPageOutputs(pages, async () => null);
 
     expect(result.redirected).toEqual([]);
     expect(result.pages).toEqual(pages);
   });
 
   it("redirects only the pages whose output file exists", async () => {
-    const result = await redirectExistingPageOutputs(
-      pages,
-      async (path) => path === "AGENTS.md",
+    const result = await redirectExistingPageOutputs(pages, async (path) =>
+      path === "AGENTS.md" ? path : null,
     );
 
     expect(result.redirected).toEqual([
@@ -48,7 +47,7 @@ describe("redirectExistingPageOutputs", () => {
   });
 
   it("does not mutate its input", async () => {
-    await redirectExistingPageOutputs(pages, async () => true);
+    await redirectExistingPageOutputs(pages, async (path) => path);
 
     expect(pages[0]?.outputPath).toBe("AGENTS.md");
   });
@@ -60,7 +59,7 @@ describe("redirectExistingPageOutputs", () => {
         outputPath: getProtectedOutputPath("agent-context"),
       },
     ];
-    const result = await redirectExistingPageOutputs(own, async () => true);
+    const result = await redirectExistingPageOutputs(own, async (path) => path);
 
     expect(result.redirected).toEqual([]);
     expect(result.pages).toEqual(own);
@@ -142,5 +141,22 @@ describe("dyknow init protects existing files", () => {
       "docs/dyknow/architecture.md",
     );
     expect(outputPathOf(config, "feature-map")).toBe("docs/feature-map.md");
+  });
+
+  it("redirects output paths that differ from an existing file only by case", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-init-safe-"));
+    await mkdir(join(root, "docs"), { recursive: true });
+    const humanText = "# Hand-maintained architecture\n";
+    await writeFile(join(root, "docs", "ARCHITECTURE.md"), humanText, "utf8");
+
+    const { config, stdout } = await runInit(root);
+
+    expect(outputPathOf(config, "architecture")).toBe(
+      "docs/dyknow/architecture.md",
+    );
+    expect(stdout.join("\n")).toContain("Kept existing docs/ARCHITECTURE.md");
+    expect(await readFile(join(root, "docs", "ARCHITECTURE.md"), "utf8")).toBe(
+      humanText,
+    );
   });
 });

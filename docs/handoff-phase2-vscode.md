@@ -1,6 +1,6 @@
 ---
-title: Phase 2 VS Code Extension — Handoff to GitHub Copilot
-purpose: Give a fresh agent the context needed to finish the remaining Phase 2 tasks without re-deriving what already exists.
+title: Archived: Phase 2 VS Code Extension — Handoff to GitHub Copilot
+purpose: Preserve historical Phase 2 context; the old VSIX distribution steps are superseded by the current release scope.
 audience: agent
 sources:
   - packages/vscode-extension/src/extension.ts
@@ -11,9 +11,14 @@ sources:
   - packages/core/src/update-runner.ts
   - docs/implementation-roadmap.md
   - AGENTS.md
-last_reviewed: 2026-05-24
+  - docs/release-scope.md
+last_reviewed: 2026-12-13
 confidence: high
 ---
+
+## Archived status
+
+This handoff is retained for historical context only. The VS Code extension is deprecated per the approved IDE Protocol and `docs/release-scope.md`; VSIX packaging and Marketplace distribution are out of scope. The VSIX packager dependency and active npm packaging scripts have been removed. Do not follow the older `vsce package` or manual VSIX installation steps below. The source build remains available for reference.
 
 ## Summary
 

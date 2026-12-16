@@ -84,6 +84,9 @@ jobs:
       - name: Run build
         run: npm run build
 
+      - name: Run packed consumer install smoke
+        run: npm run smoke:packed-install
+
       - name: Run README quick start smoke test
         run: npm run smoke:quickstart
 
