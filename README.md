@@ -21,7 +21,7 @@ DyKnow is pre-1.0. No npm package is published yet; the current install path is 
 | --- | --- | --- |
 | Local CLI (`dyknow`) | Pre-1.0; implemented | `init`, `scan`, `diff`, `update`, `review`, `log`, `status`, `monitor`, `commit`, `pr` |
 | MCP server (`dyknow-mcp`) | Pre-1.0; implemented | Ten stdio tools over the shared Local application layer |
-| Host connectors | **Not yet release-verified** | Hermes and Codex are first-party targets; ChatGPT web requires a separate remote/tunnel path; other clients remain unverified until tested |
+| Host connectors | **Not yet release-verified** | Hermes and Codex are first-party targets; ChatGPT web is not supported in Local 0.1 pending separate design approval; other clients remain unverified until tested |
 | VS Code extension | **Deprecated** — see IDE Protocol | Source retained for reference; the initial release uses files/CLI/MCP/HTML instead |
 | DyKnow Cloud (`cloud-api`, `cloud-web`, source-only `cloud-sync` dev command) | Early prototype | Loopback-only control-plane prototype with seeded data and demo credentials. Not in the public Local package and not for deployment. **Warning: hard-coded demo password, see below.** |
 | Phase 3 demo (`dyknow demo-smoke`, `docs/phase3-*`) | Early | Scaffolding for a recorded demo |
@@ -77,7 +77,7 @@ dyknow commit                # apply the approved proposals as one commit
 
 ### 3. Connect an MCP client
 
-`dyknow-mcp` exposes the workflow as ten MCP tools over local stdio and acts on the repository in its working directory. This direct-from-checkout example is a setup shape, not a release verification receipt; only hosts with dated install and safety tests will be called supported. **ChatGPT web is not connected by this local stdio configuration** and remains a separate remote/tunnel implementation target.
+`dyknow-mcp` exposes the workflow as ten MCP tools over local stdio and acts on the repository in its working directory. This direct-from-checkout example is a setup shape, not a release verification receipt; only hosts with dated install and safety tests will be called supported. **ChatGPT web is not connected by this local stdio configuration and is not supported in Local 0.1; any later support requires separate architecture, security, and operations approval.**
 
 With Claude Code, run this from your repository:
 

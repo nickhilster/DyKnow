@@ -7,13 +7,13 @@ sources:
   - ../IDE-PROTOCOL.md
   - mcp-server-plan.md
   - roadmap.md
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-16
 confidence: high
 ---
 
 ## Summary
 
-DyKnow Local 0.1 is the repo-native CLI and MCP workflow for source-backed knowledge maintenance with explicit human review before publishing. The local stdio MCP path is the primary connector mechanism. Hermes Agent and Codex are first-party integration targets. ChatGPT web is an explicit future release target requested by the operator, but it is not a supported Local 0.1 connector unless its remote/tunnel architecture, security/operations design, implementation, and verification are approved and completed. Other clients are compatibility targets only after a dated real-client receipt exists.
+DyKnow Local 0.1 is the repo-native CLI and MCP workflow for source-backed knowledge maintenance with explicit human review before publishing. The local stdio MCP path is the primary connector mechanism. Hermes Agent and Codex are first-party integration targets. ChatGPT web is not supported in Local 0.1; any future reconsideration requires separate approval of a remote/tunnel architecture, security/data-flow review, implementation, and verification. Other clients are compatibility targets only after a dated real-client receipt exists.
 
 ## Included in the initial release scope
 
@@ -30,7 +30,7 @@ DyKnow Local 0.1 is the repo-native CLI and MCP workflow for source-backed knowl
 |---|---|---|
 | Hermes Agent | First-party local stdio MCP/plugin target | Clean profile install, tool discovery, read/review path, guard behavior, upgrade/removal, and dated client receipt |
 | Codex | First-party local MCP/plugin target | Target-version install, tool discovery, read/review path, guard behavior, and dated receipt |
-| ChatGPT web | Conditional future target; not supported in Local 0.1 until approved and verified | Approved architecture/threat review; supported authentication, workspace isolation, tool discovery, mutation safeguards, operational owner, implementation, and dated client receipt |
+| ChatGPT web | Deferred; not supported in Local 0.1 pending separate design approval | Before any later support decision: approved architecture/threat review; supported authentication, workspace isolation, tool discovery, mutation safeguards, operational owner, implementation, and dated client receipt |
 | Claude Code | Compatibility target | Real-client install and a dated smoke receipt; no unsupported capability claims |
 | Zed, Cursor, Copilot, Gemini CLI, Cline, OpenCode, Pi, others in DY-1 | Planned compatibility tier | Add to the supported matrix only after a per-host install and safety receipt |
 
@@ -58,7 +58,7 @@ MCP protocol compatibility alone is not a verified install or a supported-client
 
 ## Open decisions and constraints
 
-- **ChatGPT web deployment:** remote server versus user-managed tunnel, authentication/authorization, workspace isolation, hosting, logging/privacy, and operations ownership must be resolved before implementing or deploying the external service. No production endpoint is created by this scope decision.
+- **ChatGPT web:** deferred for Local 0.1. A separate approved design must resolve remote server versus user-managed tunnel, authentication/authorization, workspace isolation, hosting, logging/privacy, and operations ownership before any future implementation. No production endpoint is created by this scope decision.
 - **Package distribution and ownership:** the local package model is two self-contained bundles (`@nickhilster/dyknow-cli` and `@nickhilster/dyknow-mcp-server`) under the verified `nickhilster` npm account. Read-only registry lookups returned 404, which does not establish whether the names are reserved or whether publish access is available; recheck both at publication time. See [Package Distribution](package-distribution.md).
 - **Supported-host list:** hosts without a dated real-client receipt remain “planned” or “untested.”
 
