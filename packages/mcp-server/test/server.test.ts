@@ -1,11 +1,13 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { promisify } from "node:util";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { runCli } from "../../cli/src/index.js";
 
 import {
   DEFAULT_COMMIT_MESSAGE,
@@ -44,6 +46,110 @@ async function writeFakeGhCommand(tools: string) {
   );
 
   return commandPath;
+}
+
+async function createHighRiskCommitWorkspace() {
+  const root = await mkdtemp(join(tmpdir(), "dyknow-mcp-high-risk-"));
+  await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
+  await mkdir(join(root, "docs"), { recursive: true });
+  await writeFile(
+    join(root, "docs", "product-overview.md"),
+    "# Product Overview\n\nOld content.\n",
+    "utf8",
+  );
+  await writeFile(join(root, "README.md"), "# Fixture\n", "utf8");
+  await writeFile(
+    join(root, "dyknow.config.json"),
+    `${JSON.stringify(
+      {
+        $schema: "./dyknow.config.schema.json",
+        projectName: "Fixture",
+        mode: "local-only",
+        allowedSources: ["README.md", "docs/**"],
+        ignoredSources: [],
+        pages: [
+          {
+            id: "product-overview",
+            title: "Product Overview",
+            outputPath: "docs/product-overview.md",
+            audience: "mixed",
+            sources: ["README.md"],
+            reviewRules: { approvalRequired: true },
+          },
+        ],
+        approvalRequired: true,
+        llmProvider: "local",
+        publishTargets: [],
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+  await runGit(root, ["init"]);
+  await runGit(root, ["config", "user.name", "DyKnow Test"]);
+  await runGit(root, ["config", "user.email", "dyknow@example.com"]);
+  await runGit(root, ["branch", "-M", "main"]);
+  await runGit(root, ["add", "."]);
+  await runGit(root, ["commit", "-m", "chore: initial fixture"]);
+  await writeFile(
+    join(root, DEFAULT_UPDATE_OUTPUT_PATH),
+    `${JSON.stringify(
+      {
+        draftedAt: "2026-05-23T18:00:00.000Z",
+        rootPath: root,
+        configPath: "dyknow.config.json",
+        repoDiffPath: "docs/dyknow/.state/repo-diff.json",
+        outputPath: DEFAULT_UPDATE_OUTPUT_PATH,
+        providerId: "local",
+        drafts: [
+          {
+            affectedPage: {
+              pageId: "product-overview",
+              outputPath: "docs/product-overview.md",
+              matchedSourcePaths: ["README.md"],
+              reasons: ["changed-file"],
+            },
+            proposal: {
+              pageId: "product-overview",
+              summary: "Summary",
+              why: "Why",
+              sources: ["README.md"],
+              proposedText: "# Product Overview\n\nApproved content.",
+              confidence: "medium",
+              risk: "high",
+              reviewState: "Approved",
+              requiresHumanReview: true,
+            },
+          },
+        ],
+        summary: { affectedPages: 1, draftedProposals: 1 },
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+  return root;
+}
+
+function expectVersionedToolReport(response: unknown, contract: string) {
+  expect(response).toMatchObject({
+    result: {
+      structuredContent: {
+        contract,
+        reportVersion: 1,
+        observedAt: expect.any(String),
+        repository: {
+          path: expect.any(String),
+          name: expect.any(String),
+        },
+        ok: true,
+        warnings: expect.any(Array),
+        errors: [],
+      },
+    },
+  });
 }
 
 afterEach(() => {
@@ -100,6 +206,131 @@ describe("@nickhilster/dyknow-mcp-server", () => {
         expect.objectContaining({ name: "dyknow_diff" }),
       ]),
     });
+  });
+
+  it("returns the same versioned scan report through CLI JSON and MCP", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-contract-parity-"));
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+
+    try {
+      await writeFile(
+        join(root, "README.md"),
+        "# Contract parity fixture\n",
+        "utf8",
+      );
+      const initCode = await runCli(["init", "--project-name", "Fixture"], {
+        cwd: root,
+      });
+      expect(initCode).toBe(0);
+
+      const cliCode = await runCli(["scan", "--json"], {
+        cwd: root,
+        stdout: (message) => stdout.push(message),
+        stderr: (message) => stderr.push(message),
+      });
+      expect(cliCode).toBe(0);
+      expect(stderr).toEqual([]);
+      expect(stdout).toHaveLength(1);
+      const cliReport = JSON.parse(stdout[0] ?? "{}") as Record<
+        string,
+        unknown
+      >;
+
+      const mcpResponse = await handleJsonRpcRequest(
+        {
+          id: 1,
+          method: "tools/call",
+          params: { name: "dyknow_scan" },
+        },
+        { cwd: root },
+      );
+      if (!mcpResponse || !("result" in mcpResponse)) {
+        throw new Error("Expected a successful MCP tool result.");
+      }
+      const mcpReport = (
+        mcpResponse.result as { structuredContent: Record<string, unknown> }
+      ).structuredContent;
+
+      const withoutObservedAt = (report: Record<string, unknown>) => {
+        const { observedAt: _observedAt, ...stableFields } = report;
+        return stableFields;
+      };
+      expect(withoutObservedAt(cliReport)).toEqual(
+        withoutObservedAt(mcpReport),
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves scan warnings and fail-on details consistently across CLI and MCP", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-scan-fail-on-parity-"));
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+
+    try {
+      await writeFile(
+        join(root, "README.md"),
+        `# Scan fail-on fixture\n\nconst token = "ghp_${"A".repeat(32)}";\n`,
+        "utf8",
+      );
+      const initCode = await runCli(["init", "--project-name", "Fixture"], {
+        cwd: root,
+        stdout: () => {},
+        stderr: () => {},
+      });
+      expect(initCode).toBe(0);
+
+      const cliCode = await runCli(
+        ["scan", "--fail-on", "secret-pattern", "--json"],
+        {
+          cwd: root,
+          stdout: (message) => stdout.push(message),
+          stderr: (message) => stderr.push(message),
+        },
+      );
+      expect(cliCode).toBe(1);
+      expect(stderr).toEqual([]);
+      expect(stdout).toHaveLength(1);
+      const cliReport = JSON.parse(stdout[0] ?? "{}");
+
+      const mcpResponse = await handleJsonRpcRequest(
+        {
+          id: 7,
+          method: "tools/call",
+          params: {
+            name: "dyknow_scan",
+            arguments: { failOn: ["secret-pattern"] },
+          },
+        },
+        { cwd: root },
+      );
+      expect(mcpResponse).toMatchObject({
+        result: { isError: true },
+      });
+      if (!mcpResponse || !("result" in mcpResponse)) {
+        throw new Error("Expected an MCP scan tool result.");
+      }
+      const mcpReport = (
+        mcpResponse.result as { structuredContent: Record<string, unknown> }
+      ).structuredContent;
+      const withoutObservedAt = (report: Record<string, unknown>) => {
+        const { observedAt: _observedAt, ...stableFields } = report;
+        return stableFields;
+      };
+
+      expect(withoutObservedAt(mcpReport)).toEqual(
+        withoutObservedAt(cliReport),
+      );
+      expect(mcpReport.errors).toMatchObject([{ code: "fail_on_warning" }]);
+      expect(mcpReport.warnings).toMatchObject([
+        expect.objectContaining({ code: "secret-pattern" }),
+      ]);
+      expect(mcpReport.failOn).toEqual(["secret-pattern"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   it("parses newline-delimited messages, the MCP stdio default", () => {
@@ -330,6 +561,13 @@ describe("@nickhilster/dyknow-mcp-server", () => {
       { cwd: root },
     );
 
+    expectVersionedToolReport(scanResponse, "dyknow.scan");
+    expectVersionedToolReport(diffResponse, "dyknow.diff");
+    expectVersionedToolReport(updateResponse, "dyknow.update");
+    expectVersionedToolReport(listResponse, "dyknow.list_proposals");
+    expectVersionedToolReport(getResponse, "dyknow.get_proposal");
+    expectVersionedToolReport(statusResponse, "dyknow.status");
+
     expect(scanResponse?.result).toMatchObject({
       structuredContent: {
         outputPath: DEFAULT_REPO_MAP_OUTPUT_PATH,
@@ -514,6 +752,9 @@ describe("@nickhilster/dyknow-mcp-server", () => {
       { cwd: root },
     );
 
+    expectVersionedToolReport(reviewResponse, "dyknow.review");
+    expectVersionedToolReport(commitResponse, "dyknow.commit");
+
     expect(reviewResponse?.result).toMatchObject({
       structuredContent: {
         decision: "Approved",
@@ -619,26 +860,199 @@ describe("@nickhilster/dyknow-mcp-server", () => {
       { cwd: root },
     );
 
+    expectVersionedToolReport(logResponse, "dyknow.log");
+    expectVersionedToolReport(publishOnlyResponse, "dyknow.log");
+
     expect(logResponse?.result).toMatchObject({
+      content: [
+        {
+          text: expect.stringContaining("publish:pr-opened"),
+        },
+      ],
       structuredContent: {
+        contract: "dyknow.log",
+        reportVersion: 1,
+        ok: true,
         inputPath: "docs/dyknow/.state/audit-log.jsonl",
         shownEntries: 2,
         totalEntries: 2,
-        report: expect.stringContaining("publish:pr-opened"),
-      },
-    });
-    expect(logResponse?.result).toMatchObject({
-      structuredContent: {
-        report: expect.stringContaining("review:approve"),
+        filters: { source: "all", action: "all" },
+        entries: expect.arrayContaining([
+          expect.objectContaining({
+            action: "review:approve",
+            sourceLabel: "committed",
+          }),
+          expect.objectContaining({
+            action: "publish:pr-opened",
+            sourceLabel: "runtime",
+          }),
+        ]),
       },
     });
     expect(publishOnlyResponse?.result).toMatchObject({
+      content: [
+        {
+          text: expect.stringContaining("publish:pr-opened"),
+        },
+      ],
       structuredContent: {
+        contract: "dyknow.log",
+        reportVersion: 1,
+        ok: true,
         shownEntries: 1,
         totalEntries: 1,
-        report: expect.stringContaining("publish:pr-opened"),
+        filters: { source: "runtime", action: "publish" },
+        entries: [
+          expect.objectContaining({
+            action: "publish:pr-opened",
+            sourceLabel: "runtime",
+          }),
+        ],
       },
     });
+  });
+
+  it("returns a versioned tool error when a known MCP operation fails", async () => {
+    const root = await mkdtemp(join(tmpdir(), "dyknow-mcp-tool-error-"));
+    await writeFile(join(root, "dyknow.config.json"), "{ invalid", "utf8");
+
+    try {
+      const response = await handleJsonRpcRequest(
+        {
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "dyknow_scan",
+            arguments: { configPath: "dyknow.config.json" },
+          },
+        },
+        { cwd: root },
+      );
+
+      expect(response).toMatchObject({
+        id: 1,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: expect.any(String) }],
+          structuredContent: {
+            contract: "dyknow.scan",
+            reportVersion: 1,
+            ok: false,
+            warnings: [],
+            errors: [
+              {
+                code: "command_failed",
+                message: expect.any(String),
+              },
+            ],
+          },
+        },
+      });
+      expect(response).not.toHaveProperty("error");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves structured guard effects for failed mutation tools", async () => {
+    const root = await createHighRiskCommitWorkspace();
+
+    try {
+      const headBefore = await runGit(root, ["rev-parse", "HEAD"]);
+      const response = await handleJsonRpcRequest(
+        {
+          id: 42,
+          method: "tools/call",
+          params: {
+            name: "dyknow_open_pr",
+            arguments: {
+              base: "main",
+              branch: "dyknow/mcp-high-risk",
+            },
+          },
+        },
+        { cwd: root },
+      );
+
+      expect(response).toMatchObject({
+        id: 42,
+        result: {
+          isError: true,
+          structuredContent: {
+            contract: "dyknow.pr",
+            reportVersion: 1,
+            ok: false,
+            errors: [
+              {
+                code: "high_risk_requires_override",
+                message: expect.stringContaining("--allow-high-risk"),
+              },
+            ],
+            effects: {
+              branchName: "dyknow/mcp-high-risk",
+              localBranch: "created",
+              localCommit: "not_created",
+              gitIndex: "unchanged",
+              remoteBranch: "not_attempted",
+              pullRequest: "not_attempted",
+              outputPaths: [],
+              auditEvents: {
+                commit: "not_written",
+                prPrepared: "not_written",
+                prOpened: "not_written",
+              },
+            },
+          },
+        },
+      });
+      expect(await runGit(root, ["branch", "--show-current"])).toBe(
+        "dyknow/mcp-high-risk",
+      );
+      expect(await runGit(root, ["rev-parse", "HEAD"])).toBe(headBefore);
+
+      await runGit(root, ["checkout", "main"]);
+      const commitResponse = await handleJsonRpcRequest(
+        {
+          id: 43,
+          method: "tools/call",
+          params: { name: "dyknow_commit", arguments: {} },
+        },
+        { cwd: root },
+      );
+      expect(commitResponse).toMatchObject({
+        id: 43,
+        result: {
+          isError: true,
+          structuredContent: {
+            contract: "dyknow.commit",
+            reportVersion: 1,
+            ok: false,
+            errors: [
+              {
+                code: "high_risk_requires_override",
+                message: expect.stringContaining("--allow-high-risk"),
+              },
+            ],
+            effects: {
+              localBranch: "not_attempted",
+              localCommit: "not_created",
+              gitIndex: "unchanged",
+              remoteBranch: "not_attempted",
+              pullRequest: "not_attempted",
+              outputPaths: [],
+              auditEvents: {
+                commit: "not_written",
+                prPrepared: "not_written",
+                prOpened: "not_written",
+              },
+            },
+          },
+        },
+      });
+      expect(await runGit(root, ["rev-parse", "HEAD"])).toBe(headBefore);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   it("opens a PR through tools/call", async () => {
@@ -754,12 +1168,32 @@ describe("@nickhilster/dyknow-mcp-server", () => {
       { cwd: root },
     );
 
+    expectVersionedToolReport(prResponse, "dyknow.pr");
+
     expect(prResponse?.result).toMatchObject({
       structuredContent: {
         base: DEFAULT_PR_BASE_BRANCH,
         branch: "dyknow/mcp-test-pr",
         publishedProposals: 1,
         url: "https://github.com/example/DyKnow/pull/101",
+        effects: {
+          branchName: "dyknow/mcp-test-pr",
+          localBranch: "created",
+          localCommit: "created",
+          gitIndex: "updated",
+          remoteBranch: "pushed",
+          pullRequest: "opened",
+          outputPaths: expect.arrayContaining([
+            "docs/product-overview.md",
+            DEFAULT_UPDATE_OUTPUT_PATH,
+            "docs/dyknow/.state/audit-log.jsonl",
+          ]),
+          auditEvents: {
+            commit: "written",
+            prPrepared: "written",
+            prOpened: "written",
+          },
+        },
       },
     });
     expect(await runGit(root, ["branch", "--show-current"])).toBe(
@@ -804,9 +1238,29 @@ describe("@nickhilster/dyknow-mcp-server", () => {
       { cwd: root },
     );
 
-    expect(response?.error).toBeDefined();
-    expect(response?.error?.message).toContain(
-      "must stay within the workspace",
-    );
+    expect(response).toMatchObject({
+      id: 99,
+      result: {
+        isError: true,
+        content: [
+          {
+            text: expect.stringContaining("must stay within the workspace"),
+          },
+        ],
+        structuredContent: {
+          contract: "dyknow.status",
+          reportVersion: 1,
+          ok: false,
+          errors: [
+            {
+              message: expect.stringContaining(
+                "must stay within the workspace",
+              ),
+            },
+          ],
+        },
+      },
+    });
+    expect(response).not.toHaveProperty("error");
   });
 });

@@ -152,7 +152,7 @@ These items underpin every later phase. Land them once; reuse everywhere.
 - [ ] Detects real changes (target >90% precision on a labeled test set; see DY-19/DY-21 for method and release decision).
 - [ ] Never overwrites without proposing a diff.
 - [ ] Never publishes high-risk content without explicit approval.
-- [ ] CLI/MCP contract and safety tests pass continuously; the final complete cycle across selected connectors is verified only in DY-21.
+- [x] CLI/MCP contract and safety tests pass continuously for Local v1; final complete workflow qualification across selected connectors remains in DY-21.
 
 ---
 

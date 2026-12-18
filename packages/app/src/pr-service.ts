@@ -17,6 +17,12 @@ import {
   createCommitResult,
 } from "./commit-service.js";
 import {
+  type DyknowOperationEffects,
+  DyknowOperationError,
+  createEmptyOperationEffects,
+  createOperationError,
+} from "./operation-error.js";
+import {
   assertValidGitBranchName,
   resolveWorkspacePath,
   runConfiguredCommand,
@@ -36,8 +42,12 @@ export type PrResult = {
   branch: string;
   commitHash: string;
   publishedProposals: number;
+  publishedStubProposals: number;
   publishMode: "approved" | "published";
   url: string;
+  effects: DyknowOperationEffects;
+  outputPaths: string[];
+  auditEvents: { prPrepared: boolean; prOpened: boolean };
 };
 
 type PublishableDraftState = "Approved" | "Published";
@@ -220,110 +230,179 @@ export async function createPrResult(options: {
   now?: Date;
 }): Promise<PrResult> {
   const rootPath = resolve(options.cwd);
-  await assertValidGitBranchName(rootPath, options.base, "base branch name");
-  const currentBranch = await runGit(rootPath, ["branch", "--show-current"]);
+  const effects = createEmptyOperationEffects();
 
-  if (currentBranch !== options.base) {
-    throw new Error(
-      `dyknow pr must start from the base branch "${options.base}", but the current branch is "${currentBranch}". Checkout ${options.base} or pass --base ${currentBranch}.`,
-    );
-  }
+  try {
+    await assertValidGitBranchName(rootPath, options.base, "base branch name");
+    const currentBranch = await runGit(rootPath, ["branch", "--show-current"]);
 
-  const { batch, drafts, draftState } = await readPublishableDrafts({
-    cwd: rootPath,
-    inputPath: options.inputPath,
-  });
-  const branch =
-    options.branch ?? createDefaultBranchName(options.now ?? new Date());
-  await assertValidGitBranchName(rootPath, branch, "PR branch name");
-  const body = buildPrBody({ drafts, batch });
+    if (currentBranch !== options.base) {
+      throw new Error(
+        `dyknow pr must start from the base branch "${options.base}", but the current branch is "${currentBranch}". Checkout ${options.base} or pass --base ${currentBranch}.`,
+      );
+    }
 
-  await runGit(rootPath, ["checkout", "-b", branch]);
-  let commitHash: string;
-  let publishedProposals: number;
-
-  if (draftState === "Approved") {
-    const commitResult = await createCommitResult({
-      additionalAuditEntries: [
-        {
-          action: "publish:pr-prepared",
-          entries: [
-            {
-              outputsAffected: [
-                ...drafts.map((draft) => draft.affectedPage.outputPath),
-                formatRelativePath(
-                  rootPath,
-                  resolve(rootPath, options.inputPath),
-                ),
-              ],
-              sourcesRead: drafts.flatMap((draft) => draft.proposal.sources),
-            },
-          ],
-        },
-      ],
+    const { batch, drafts, draftState } = await readPublishableDrafts({
       cwd: rootPath,
       inputPath: options.inputPath,
-      message: options.message,
-      ...(options.allowHighRisk
-        ? { allowHighRisk: options.allowHighRisk }
-        : {}),
     });
-    commitHash = commitResult.commitHash;
-    publishedProposals = commitResult.publishedProposals;
-  } else {
-    await ensureCurrentBranchIsAheadOfBaseRemote(rootPath, options.base);
-    commitHash = await runGit(rootPath, ["rev-parse", "--short", "HEAD"]);
-    publishedProposals = drafts.length;
-  }
+    const branch =
+      options.branch ?? createDefaultBranchName(options.now ?? new Date());
+    effects.branchName = branch;
+    await assertValidGitBranchName(rootPath, branch, "PR branch name");
+    const body = buildPrBody({ drafts, batch });
 
-  await runGit(rootPath, ["push", "--set-upstream", "origin", branch]);
+    effects.localBranch = "unknown";
+    await runGit(rootPath, ["checkout", "-b", branch]);
+    effects.localBranch = "created";
+    let commitHash: string;
+    let publishedProposals: number;
+    let publishedStubProposals: number;
+    let outputPaths: string[];
 
-  const url = await runConfiguredCommand({
-    args: [
-      "pr",
-      "create",
-      "--base",
-      options.base,
-      "--head",
-      branch,
-      "--title",
-      options.title,
-      "--body",
-      body,
-    ],
-    commandText: getGhCommand(),
-    cwd: rootPath,
-    label: "GitHub CLI command",
-  });
+    if (draftState === "Approved") {
+      const commitResult = await createCommitResult({
+        additionalAuditEntries: [
+          {
+            action: "publish:pr-prepared",
+            entries: [
+              {
+                outputsAffected: [
+                  ...drafts.map((draft) => draft.affectedPage.outputPath),
+                  formatRelativePath(
+                    rootPath,
+                    resolve(rootPath, options.inputPath),
+                  ),
+                ],
+                sourcesRead: drafts.flatMap((draft) => draft.proposal.sources),
+              },
+            ],
+          },
+        ],
+        cwd: rootPath,
+        inputPath: options.inputPath,
+        message: options.message,
+        ...(options.allowHighRisk
+          ? { allowHighRisk: options.allowHighRisk }
+          : {}),
+      });
+      Object.assign(effects, commitResult.effects, {
+        branchName: branch,
+        localBranch: "created",
+      });
+      commitHash = commitResult.commitHash;
+      publishedProposals = commitResult.publishedProposals;
+      publishedStubProposals = commitResult.publishedStubProposals;
+      outputPaths = commitResult.outputPaths;
+    } else {
+      await ensureCurrentBranchIsAheadOfBaseRemote(rootPath, options.base);
+      commitHash = await runGit(rootPath, ["rev-parse", "--short", "HEAD"]);
+      effects.localCommit = "reused";
+      effects.localCommitHash = commitHash;
+      publishedProposals = drafts.length;
+      publishedStubProposals = drafts.filter(
+        (draft) => draft.proposal.draftKind === "stub",
+      ).length;
+      outputPaths = drafts.map((draft) => draft.affectedPage.outputPath);
+    }
 
-  const runtimeAuditPath = await resolveRuntimeAuditPath(rootPath);
+    effects.remoteBranch = "unknown";
+    await runGit(rootPath, ["push", "--set-upstream", "origin", branch]);
+    effects.remoteBranch = "pushed";
 
-  if (runtimeAuditPath) {
-    await appendAuditEntries({
-      action: "publish:pr-opened",
-      auditPath: runtimeAuditPath,
-      entries: [
-        {
-          outputsAffected: [
-            ...drafts.map((draft) => draft.affectedPage.outputPath),
-            formatRelativePath(rootPath, resolve(rootPath, options.inputPath)),
-            `github-pr:${url}`,
-          ],
-          sourcesRead: drafts.flatMap((draft) => draft.proposal.sources),
-        },
+    effects.pullRequest = "unknown";
+    const url = await runConfiguredCommand({
+      args: [
+        "pr",
+        "create",
+        "--base",
+        options.base,
+        "--head",
+        branch,
+        "--title",
+        options.title,
+        "--body",
+        body,
       ],
-      rootPath,
+      commandText: getGhCommand(),
+      cwd: rootPath,
+      label: "GitHub CLI command",
     });
-  }
+    effects.pullRequest = "opened";
 
-  return {
-    base: options.base,
-    branch,
-    commitHash,
-    publishedProposals,
-    publishMode: draftState === "Approved" ? "approved" : "published",
-    url,
-  };
+    const runtimeAuditPath = await resolveRuntimeAuditPath(rootPath);
+
+    if (runtimeAuditPath) {
+      effects.auditEvents.prOpened = "unknown";
+      const runtimeAuditRelativePath = formatRelativePath(
+        rootPath,
+        runtimeAuditPath,
+      );
+      effects.outputPaths.push(runtimeAuditRelativePath);
+      await appendAuditEntries({
+        action: "publish:pr-opened",
+        auditPath: runtimeAuditPath,
+        entries: [
+          {
+            outputsAffected: [
+              ...drafts.map((draft) => draft.affectedPage.outputPath),
+              formatRelativePath(
+                rootPath,
+                resolve(rootPath, options.inputPath),
+              ),
+              `github-pr:${url}`,
+            ],
+            sourcesRead: drafts.flatMap((draft) => draft.proposal.sources),
+          },
+        ],
+        rootPath,
+      });
+      effects.auditEvents.prOpened = "written";
+    }
+
+    return {
+      base: options.base,
+      branch,
+      commitHash,
+      effects,
+      publishedProposals,
+      publishedStubProposals,
+      publishMode: draftState === "Approved" ? "approved" : "published",
+      url,
+      outputPaths,
+      auditEvents: {
+        prPrepared: draftState === "Approved",
+        prOpened: Boolean(runtimeAuditPath),
+      },
+    };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Unknown PR error.";
+    const inheritedEffects =
+      error instanceof DyknowOperationError &&
+      typeof error.payload.effects === "object" &&
+      error.payload.effects !== null
+        ? (error.payload.effects as Partial<DyknowOperationEffects>)
+        : undefined;
+
+    if (inheritedEffects) {
+      Object.assign(effects, inheritedEffects, {
+        branchName: effects.branchName ?? inheritedEffects.branchName,
+        localBranch: effects.localBranch,
+      });
+    }
+    if (effects.localCommit === "not_attempted") {
+      effects.localCommit = "not_created";
+    }
+
+    throw createOperationError(
+      message,
+      effects,
+      error instanceof DyknowOperationError
+        ? error.reportCode
+        : "command_failed",
+    );
+  }
 }
 
 export { DEFAULT_COMMIT_MESSAGE };

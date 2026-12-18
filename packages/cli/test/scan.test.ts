@@ -279,6 +279,40 @@ describe("dyknow scan", () => {
           warning.path === "packages/app/src/secrets.ts",
       ),
     ).toBe(true);
+
+    stdout.length = 0;
+    stderr.length = 0;
+    const jsonExitCode = await runCli(
+      [
+        "scan",
+        "--fail-on",
+        "secret-pattern",
+        "--fail-on",
+        "dependency-policy",
+        "--json",
+      ],
+      {
+        cwd: root,
+        stdout: (message) => stdout.push(message),
+        stderr: (message) => stderr.push(message),
+      },
+    );
+    const jsonReport = JSON.parse(stdout[0] ?? "{}");
+
+    expect(jsonExitCode).toBe(1);
+    expect(stdout).toHaveLength(1);
+    expect(stderr).toEqual([]);
+    expect(jsonReport).toMatchObject({
+      contract: "dyknow.scan",
+      reportVersion: 1,
+      ok: false,
+      failOn: expect.arrayContaining(["secret-pattern", "dependency-policy"]),
+      warnings: expect.arrayContaining([
+        expect.objectContaining({ code: "secret-pattern" }),
+        expect.objectContaining({ code: "dependency-policy" }),
+      ]),
+      errors: [{ code: "fail_on_warning" }],
+    });
   });
 
   it("can fail on package manifest parse errors when configured", async () => {

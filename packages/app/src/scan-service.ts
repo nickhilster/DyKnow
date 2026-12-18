@@ -132,6 +132,8 @@ export type CreateRepoMapOptions = {
 };
 
 export type CreateRepoMapResult = {
+  failOn: RepoMapWarning["code"][];
+  blockingWarningMessage?: string;
   outputPath: string;
   repoMap: RepoMap;
 };
@@ -986,11 +988,11 @@ export async function createRepoMapSnapshot(
     failOn,
   );
 
-  if (blockingWarningMessage) {
-    throw new Error(blockingWarningMessage);
-  }
-
   return {
+    failOn: repoMap.warnings
+      .filter((warning) => failOn.includes(warning.code))
+      .map((warning) => warning.code),
+    ...(blockingWarningMessage ? { blockingWarningMessage } : {}),
     outputPath: formatRelativePath(rootPath, outputPath),
     repoMap,
   };

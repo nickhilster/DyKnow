@@ -1,6 +1,6 @@
 # IDE Protocol — DyKnow + TrackerBuddy
 
-**Status:** Approved 2026-12-08 — protocol stands as drafted (5 layers, D1–D11 / T1–T12, trackerbuddy-mcp spec, separate tools per record type). Corrections applied per `zed-corrections-1.md`; implementation may begin in order listed in §6.
+**Status:** Approved 2026-12-08 — protocol stands as drafted (5 layers, D1–D11 / T1–T12, trackerbuddy-mcp spec, separate tools per record type). DyKnow Local v1 CLI/MCP contract implementation is now documented in §2–§3 and [docs/json-contracts.md](docs/json-contracts.md); remaining TrackerBuddy gaps are listed in §6.
 **Reference host:** Zed (tested on Windows, `zen-nik`). Protocol is host-agnostic; Zed is a verification target only, never a dependency.
 **Version:** 0.1.0-draft + corrections 2026-12-08
 **Workspace root (settled):** `C:\dev\` (`C:\dev\DyKnow` @ `7421e4f`, `C:\dev\trackerbuddy` @ `efef393`) + `C:\dev\temp`, `C:\dev\npm-cache`. No `icacls` on `C:\Users\nick_\dev` or `AppData\Local\Temp`.
@@ -78,25 +78,25 @@ Every machine-readable output must declare:
 
 TrackerBuddy's `adopt --json` is the reference implementation: it prints `{"contract":"trackerbuddy.adopt","reportVersion":1, "observedAt", "repository", "state": "ready|blocked|adopted|applied|failed", "ok", "checks[]", "warnings[]", "errors[]", "overrides", "changed", "doctor"}`. Every other command must follow this shape.
 
-### Audit result — DyKnow CLI
+### Implemented DyKnow Local CLI contracts
 
-Run `dyknow --help` (see `packages/cli/src/index.ts: formatHelp()`). Current implemented commands:
+The Local CLI supports `--json` with `reportVersion: 1` for `init`, `scan`, `diff`, `update`, both `review` modes, `log`, `status`, `commit`, `pr`, and `monitor`. Payload fields and default artifact paths are catalogued in [DyKnow JSON Contracts](docs/json-contracts.md).
 
-| Command | Has `--json`? | Versioned? | Gap |
-|---|---|---|---|
-| `dyknow init [--force] [--connected] [--interactive] [--project-name <name>]` | **No** | — | **Gap D1:** No machine-readable output. Proposal: add `--json` emitting `dyknow.init / 1` with `created: ["dyknow.config.json","dyknow.config.schema.json"]`, `stackProfile`, `redirected[]`. |
-| `dyknow scan [--config <path>] [--output <path>] [--fail-on <code>...]` | **No** | — | **Gap D2:** Human text `Scanned N files and wrote <path> with M warning(s).` Proposal: `--json` → `dyknow.scan / 1` with `filesScanned`, `warnings[]`, `outputPath`, `configPath`. Non-zero on `--fail-on` match must still emit JSON with `ok:false` and `failOn[]`. |
-| `dyknow diff [--config <path>] [--snapshot <path>] [--output <path>]` | **No** | — | **Gap D3:** → `dyknow.diff / 1` with `baseSnapshotPath`, `outputPath`, `summary {addedFiles, changedFiles, removedFiles}`, `affectedPages: string[]`. |
-| `dyknow update [--config <path>] [--diff <path>] [--output <path>]` | **No** | — | **Gap D4:** → `dyknow.update / 1` with `outputPath`, `providerId`, `summary {draftedProposals, affectedPages}`, `proposalStates[]` (pageId, reviewState, risk, confidence, draftKind). |
-| `dyknow review [--input <path>] [--output <path>] --approve/--reject/--escalate/--skip/--regenerate (--all|--page <id>)` / `--edit --page <id> (--text <v>|--editor)` | **No** | — | **Gap D5:** List mode should emit `dyknow.list_proposals / 1` when `--json`. Mutation mode should emit `dyknow.review / 1` with `updatedProposals`, `summary`. Editor launch (`--editor`) must refuse with `--json` (interactive + machine output conflict). |
-| `dyknow log [--input <path>] [--limit <count>] [--source <all|committed|runtime>] [--action <all|review|publish>]` | **No** | — | **Gap D6:** The human pretty-print is not parseable. Proposal: `--json` → `dyknow.log / 1` with `entries[]` (each validated audit entry + `sourceLabel`), `totalEntries`, `shownEntries`, `filters {source, action}`. Keep text mode for humans. |
-| `dyknow status [--output <path>]` | **No** | — | **Gap D7:** Emits only `Generated report at <path>.` Proposal: `--json` → `dyknow.status / 1` with `outputPath`, `repoState {branch, head, dirty}`, `proposalSummary`, `auditSummary`. HTML remains side-effect. |
-| `dyknow commit [--input <path>] [--message <text>] [--allow-high-risk]` | **No** | — | **Gap D8:** Emits `Applied N and created commit <hash>.` Proposal: `--json` → `dyknow.commit / 1` with `commitHash`, `publishedProposals`, `publishedStubProposals`, `outputPaths[]`. Must refuse to include untracked `dyknow-progress-status.html` (see §4 + Issue #6). |
-| `dyknow pr [--input <path>] [--base <branch>] [--branch <name>] [--message <text>] [--title <text>] [--allow-high-risk]` | **No** | — | **Gap D9:** Emits `Applied N, pushed branch B, opened PR <url>.` Proposal: `--json` → `dyknow.pr / 1` with `branch`, `base`, `commitHash`, `publishedProposals`, `url`, `auditEvents {prPrepared, prOpened}`. Must sanitize `--branch` and reject shell metacharacters (already implemented, but must be reflected in contract errors). |
-| `dyknow cloud-sync [--api <url>] [--email <v>] [--password <v>] [--organization <slug>] [--workspace <slug>]` | **No** | — | **Gap D10:** Early prototype. If it stays, needs `dyknow.cloud_sync / 1` with `runsRecorded`, `updateBatchesRecorded`, `eventsRecorded`. Otherwise exclude from v1 contract. |
-| `dyknow demo-smoke [...]` | **No** | — | **Gap D11:** Demo harness. Either exclude from contract or add `dyknow.demo_smoke / 1` for CI parsing. |
+| Command mode | Contract | Key command-specific fields |
+|---|---|---|
+| `dyknow init` | `dyknow.init` | `created[]`, mode, project name, stack profile, redirected paths, source allowlist and excluded common roots |
+| `dyknow scan` | `dyknow.scan` | files scanned, config/output paths, matched `failOn[]` codes, warnings |
+| `dyknow diff` | `dyknow.diff` | base/output paths, add/change/remove summary, affected page IDs |
+| `dyknow update` | `dyknow.update` | output path, provider, proposal summary and states |
+| `dyknow review` (no decision) | `dyknow.list_proposals` | input path, matching/total counts, proposal summaries |
+| `dyknow review` (decision) | `dyknow.review` | output path, decision, target(s), updated/total counts |
+| `dyknow log` | `dyknow.log` | merged entries, source/action filters and counts |
+| `dyknow status` | `dyknow.status` | HTML path, repo state, proposal/audit summaries, output registration |
+| `dyknow monitor` | `dyknow.monitor` | action plus status, health, alert, or configuration data |
+| `dyknow commit` | `dyknow.commit` | commit hash, output paths, proposal counts, effect states |
+| `dyknow pr` | `dyknow.pr` | branch/base, commit, PR URL, output paths, audit/effect states |
 
-**Result:** DyKnow currently has **0 of 11 commands** with `--json` and 0 versioned. This is the largest protocol gap.
+`cloud-sync` and `demo-smoke` are intentionally excluded from Local v1 JSON contracts. JSON mode refuses interactive/editor review flows before starting them. A scan failure caused by `--fail-on` still returns the versioned report with warnings and matched codes. Commit and PR errors preserve partial-effect states rather than implying rollback.
 
 ### Audit result — TrackerBuddy CLI
 
@@ -129,7 +129,7 @@ Entry point `packages/cli/bin.js` + `packages/cli/lib/commands/*.js`. Help snaps
 
 1. Add `contract` + `reportVersion` wrapper to every existing TrackerBuddy `--json` output (T2–T9, T11) — wrapping is additive, old parsers that expect a raw object should keep working for one major via a deprecation header or keep raw under `data`.
 2. Add `--json` to the four commands missing it (T1, T10, T12, plus `milestone/cycle/initiative new` variants).
-3. Add `--json` plus versioned wrappers to all 11 DyKnow commands (D1–D11). No DyKnow `--json` exists today — this is greenfield but must follow the TrackerBuddy model starting at `reportVersion: 1`.
+3. DyKnow Local v1 CLI contracts are implemented for the commands listed above. `cloud-sync` and `demo-smoke` remain excluded; see [DyKnow JSON Contracts](docs/json-contracts.md) for the current payload matrix.
 
 ---
 
@@ -141,22 +141,22 @@ Stdio server `dyknow-mcp` (`packages/mcp-server/src/server.ts`). Protocol `2024-
 
 **Tool list (10):**
 
-| Tool | Input defaults | What it does | Structured content |
-|---|---|---|---|
-| `dyknow_scan` | `configPath=dyknow.config.json`, `outputPath=docs/dyknow/.state/repo-map.json`, `failOn=[]` | Wraps `createRepoMapSnapshot` | `outputPath, filesScanned, warnings` |
-| `dyknow_diff` | `configPath`, `snapshotPath=repo-map.json`, `outputPath=repo-diff.json` | Wraps `createRepoDiff` | `outputPath, baseSnapshotPath, summary, affectedPages[]` |
-| `dyknow_update` | `configPath`, `diffPath=repo-diff.json`, `outputPath=update-proposals.json` | Wraps `createUpdateDraftBatch` | `outputPath, providerId, summary, proposalStates[]` |
-| `dyknow_list_proposals` | `inputPath=update-proposals.json`, `states=[]` | Wraps `listProposals` | `inputPath, summary {total, matching}, proposals[]` |
-| `dyknow_get_proposal` | `inputPath`, `pageId!` | Wraps `getProposal` | `inputPath, affectedPage, proposal` |
-| `dyknow_review_proposal` | `inputPath`, `outputPath`, `pageId!`, `decision(Approved|Rejected|Escalated|Edited|Skipped|Regenerated)`, `proposedText?` | Wraps `createReviewUpdateBatch` (single page) | `outputPath, decision, updatedProposals, summary` |
-| `dyknow_log` | `inputPath=audit-log.jsonl`, `limit=10`, `source=all|committed|runtime`, `action=all|review|publish` | Wraps `createAuditLogReport` | `inputPath, shownEntries, totalEntries, report (text)` |
-| `dyknow_status` | `outputPath=dyknow-progress-status.html` | Wraps `createStatusReport` | `outputPath` |
-| `dyknow_commit` | `inputPath`, `message`, `allowHighRisk=false` | Wraps `createCommitResult` | `inputPath, commitHash, publishedProposals, publishedStubProposals` |
-| `dyknow_open_pr` | `inputPath`, `base=main`, `branch?`, `message`, `title`, `allowHighRisk` | Wraps `createPrResult` | `base, branch, commitHash, publishedProposals, url` |
+| Tool | Input defaults | Contract and structured payload highlights |
+|---|---|---|
+| `dyknow_scan` | `configPath=dyknow.config.json`, `outputPath=docs/dyknow/.state/repo-map.json`, `failOn=[]` | `dyknow.scan`: output/config paths, scanned count, matched `failOn[]`; warnings are preserved on fail-on errors. |
+| `dyknow_diff` | `configPath`, `snapshotPath=docs/dyknow/.state/repo-map.json`, `outputPath=docs/dyknow/.state/repo-diff.json` | `dyknow.diff`: base/output paths, summary, affected page IDs. |
+| `dyknow_update` | `configPath`, `diffPath=docs/dyknow/.state/repo-diff.json`, `outputPath=docs/dyknow/.state/update-proposals.json` | `dyknow.update`: output path, provider, summary, proposal states. |
+| `dyknow_list_proposals` | `inputPath=docs/dyknow/.state/update-proposals.json`, `states=[]` | `dyknow.list_proposals`: input path, total/matching counts, proposal summaries. |
+| `dyknow_get_proposal` | `inputPath=docs/dyknow/.state/update-proposals.json`, required `pageId` | `dyknow.get_proposal`: input path, affected page, full proposal. |
+| `dyknow_review_proposal` | input/output paths default to update-proposals path; required `pageId` and `decision`; `proposedText` required for `Edited` | `dyknow.review`: output path, decision, counts, summary, target page. |
+| `dyknow_log` | `inputPath=docs/dyknow/.state/audit-log.jsonl`, `limit=10`, `source=all`, `action=all` | `dyknow.log`: merged committed/runtime entries, counts and filters. |
+| `dyknow_status` | `outputPath=dyknow-progress-status.html` | `dyknow.status`: output path, repo state, proposal/audit summaries, registration state. |
+| `dyknow_commit` | `inputPath=docs/dyknow/.state/update-proposals.json`, default message, `allowHighRisk=false` | `dyknow.commit`: commit hash, output paths, proposal counts and structured effects. |
+| `dyknow_open_pr` | input path default, `base=main`, optional branch, default message/title, `allowHighRisk=false` | `dyknow.pr`: base/branch, commit, PR URL, output paths, audit/effect states. |
 
 All tools echo the same file artifacts the CLI does; editors never parse MCP stdout for state — they watch the files.
 
-**Response shape:** Each `tools/call` returns `{content:[{type:"text", text}], structuredContent: object}` where `structuredContent` is the contract payload. Text is human-readable; structuredContent is machine-readable.
+**Response shape:** Each successful `tools/call` returns human-readable `content` plus `structuredContent` containing the same versioned envelope and payload as the equivalent CLI JSON command. Tool-level failures return `isError: true` and a versioned failure report; mutation failures preserve partial effects. Malformed JSON-RPC requests remain protocol errors. The complete payload, path, and effect definitions are in [DyKnow JSON Contracts](docs/json-contracts.md). `init` and `monitor` have CLI contracts but no MCP tools.
 
 ### TrackerBuddy — proposed surface
 
@@ -250,16 +250,16 @@ If a proposed feature needs an editor-specific API, it does not go in.
 
 ---
 
-## 6. Gap list — stop here, await review
+## 6. Gap list and resolution status
 
 | ID | Surface | Gap | Severity | Proposal |
 |---|---|---|---|---|
-| **D1–D11** | DyKnow CLI | No `--json` on any command, no versioning | **High** | Add `contract: dyknow.<command>` / `reportVersion:1` wrapper to all commands per §2. Highest value first: `scan`, `diff`, `update`, `review`, `status`, `commit`, `pr`. |
-| **D-HighRisk** | DyKnow core | High-risk proposals need `--allow-high-risk` but no machine-readable reason code | Medium | Include `riskReasons[]` in `proposals[].risk` payload for both CLI `--json` and MCP `structuredContent`. |
+| **D1–D11** | DyKnow CLI | Local v1 JSON contracts implemented for supported CLI commands | Resolved | See [DyKnow JSON Contracts](docs/json-contracts.md). `cloud-sync` and `demo-smoke` remain excluded. |
+| **D-HighRisk** | DyKnow core | Machine-readable high-risk refusal reason/effect state | Resolved | Failures use `high_risk_requires_override`; commit/PR reports preserve local and remote effect states. |
 | **T2–T11** | TrackerBuddy CLI | `--json` exists but unwrapped (no `contract`/`reportVersion`) | **High** | Wrap every existing `--json` output in `{"contract","reportVersion", "ok", "data": <existingPayload> }`. See §2 table. |
 | **T1, T10, T12** | TrackerBuddy CLI | `init`, `scan`, `board` lack `--json` | High | Add per §2. |
 | **T-MCP** | TrackerBuddy MCP | No MCP server | **High** | Build `trackerbuddy-mcp` per §3. Reuse DyKnow's `server.ts` framing helpers (newline + Content-Length), tool wiring, and error codes. |
-| **D-MCP-version** | DyKnow MCP | `structuredContent` not version-contracted | Medium | Echo the same `contract`/`reportVersion` the CLI `--json` will use, so CLI and MCP agree. |
+| **D-MCP-version** | DyKnow MCP | `structuredContent` contract parity | Resolved | MCP success and tool-error results use the shared report envelope; scan `failOn` errors retain warnings and payload details. |
 | **H-DyKnow-#6** | DyKnow HTML | Historical issue: generated status reports could enter approved-updates commits | **Resolved in code; GitHub issue open** | Only a matching Git-local path/content-hash registration is excluded; the exact path is staged if it is also an approved configured output. Older reports must be regenerated; edited/unregistered reports block. Explicit external CLI output is opt-in; MCP remains workspace-confined. Update GitHub issue #6 only through an authorized follow-up. |
 | **H-Tracker-#1 (PR #20)** | TrackerBuddy HTML | `board.html` injection — **fixed in PR #20** `prep/public-readiness` @ `fff6189` (73/73 tests, 2026-10-27), based on `master` @ `efef393` | **High (security) — verify only** | Verify PR #20 against current `master` (`efef393`), confirm its regression tests cover labels/hrefs, and prepare for merge. No new sanitizer code. Merge waits for Nik. |
 | **PM-Placement** | Both repos | Workspace root settled as `C:\dev\` (`C:\dev\DyKnow` @ `7421e4f`, `C:\dev\trackerbuddy` @ `efef393`) + `C:\dev\temp`, `C:\dev\npm-cache`. `C:\Users\nick_\dev\` `RX` on sandbox is accepted constraint, not a fix. | Info | No action. Keep clones at `C:\dev\`. Brief's `C:\Users\nick_\dev\` not used. |
@@ -270,5 +270,5 @@ If a proposed feature needs an editor-specific API, it does not go in.
 
 ---
 
-*Approved 2026-12-08. The original next-step list is historical: the DyKnow #6 implementation is now present and described in §4/§6, while GitHub issue #6 remains open pending an authorized update. Other protocol gaps remain listed in §6.*
+*Approved 2026-12-08. The original D1–D11 and D-MCP-version gaps are resolved for DyKnow Local v1 and documented in `docs/json-contracts.md`. TrackerBuddy gaps remain in §6. The DyKnow #6 implementation is present, while GitHub issue #6 remains open pending an authorized update.*
 

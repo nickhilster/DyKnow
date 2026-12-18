@@ -20,6 +20,12 @@ import {
   formatRelativePath,
 } from "./audit.js";
 import {
+  type DyknowOperationEffects,
+  DyknowOperationError,
+  createEmptyOperationEffects,
+  createOperationError,
+} from "./operation-error.js";
+import {
   assertDraftMatchesConfiguredPage,
   findExistingWorkspacePathCaseInsensitive,
   resolveWorkspacePath,
@@ -32,10 +38,11 @@ export const DEFAULT_COMMIT_MESSAGE = "docs: apply approved dyknow updates";
 
 export type CommitResult = {
   commitHash: string;
+  effects: DyknowOperationEffects;
   inputPath: string;
   publishedProposals: number;
-  /** How many of the published proposals were offline placeholder stubs. */
   publishedStubProposals: number;
+  outputPaths: string[];
 };
 
 function getHighRiskPageIds(
@@ -190,13 +197,16 @@ async function pathExists(path: string) {
   }
 }
 
-export async function createCommitResult(options: {
-  additionalAuditEntries?: readonly PendingAuditEntry[];
-  allowHighRisk?: boolean;
-  cwd: string;
-  inputPath: string;
-  message: string;
-}): Promise<CommitResult> {
+async function createCommitResultWithEffects(
+  options: {
+    additionalAuditEntries?: readonly PendingAuditEntry[];
+    allowHighRisk?: boolean;
+    cwd: string;
+    inputPath: string;
+    message: string;
+  },
+  effects: DyknowOperationEffects,
+): Promise<CommitResult> {
   const rootPath = resolve(options.cwd);
   const inputPath = await resolveWorkspacePath(
     rootPath,
@@ -241,8 +251,11 @@ export async function createCommitResult(options: {
   const highRiskPageIds = getHighRiskPageIds(approvedDrafts);
 
   if (highRiskPageIds.length > 0 && !options.allowHighRisk) {
-    throw new Error(
+    effects.localCommit = "not_created";
+    throw createOperationError(
       `Approved high-risk update proposals require --allow-high-risk before publish. Affected pages: ${highRiskPageIds.join(", ")}.`,
+      effects,
+      "high_risk_requires_override",
     );
   }
 
@@ -297,6 +310,7 @@ export async function createCommitResult(options: {
 
   for (const { draft, outputPath } of approvedPageUpdates) {
     await mkdir(dirname(outputPath), { recursive: true });
+    effects.outputPaths.push(formatRelativePath(rootPath, outputPath));
     await writeFile(outputPath, `${draft.proposal.proposedText}\n`, "utf8");
   }
 
@@ -318,8 +332,11 @@ export async function createCommitResult(options: {
     }),
   });
 
+  effects.outputPaths.push(inputPathRelative);
   await writeFile(inputPath, `${JSON.stringify(nextBatch, null, 2)}\n`, "utf8");
 
+  effects.auditEvents.commit = "unknown";
+  effects.outputPaths.push(DEFAULT_AUDIT_LOG_PATH);
   await appendAuditEntries({
     action: "publish:commit",
     entries: approvedDrafts.map((draft) => ({
@@ -328,13 +345,25 @@ export async function createCommitResult(options: {
     })),
     rootPath,
   });
+  effects.auditEvents.commit = "written";
 
   for (const pendingEntry of options.additionalAuditEntries ?? []) {
+    const auditEvent =
+      pendingEntry.action === "publish:pr-prepared"
+        ? "prPrepared"
+        : pendingEntry.action === "publish:pr-opened"
+          ? "prOpened"
+          : undefined;
+    if (auditEvent) effects.auditEvents[auditEvent] = "unknown";
+    if (!effects.outputPaths.includes(DEFAULT_AUDIT_LOG_PATH)) {
+      effects.outputPaths.push(DEFAULT_AUDIT_LOG_PATH);
+    }
     await appendAuditEntries({
       action: pendingEntry.action,
       entries: pendingEntry.entries,
       rootPath,
     });
+    if (auditEvent) effects.auditEvents[auditEvent] = "written";
   }
 
   const filesToAdd = [
@@ -350,15 +379,50 @@ export async function createCommitResult(options: {
     ...approvedDrafts.map((draft) => draft.affectedPage.outputPath),
   ];
 
+  effects.gitIndex = "unknown";
   await runGit(rootPath, ["add", ...filesToAdd]);
+  effects.gitIndex = "updated";
+  effects.localCommit = "unknown";
   await runGit(rootPath, ["commit", "-m", options.message]);
+  effects.localCommit = "created";
+  const commitHash = await runGit(rootPath, ["rev-parse", "--short", "HEAD"]);
+  effects.localCommitHash = commitHash;
 
   return {
-    commitHash: await runGit(rootPath, ["rev-parse", "--short", "HEAD"]),
+    commitHash,
+    effects,
     inputPath: inputPathRelative,
     publishedProposals: approvedDrafts.length,
     publishedStubProposals: approvedDrafts.filter(
       (draft) => draft.proposal.draftKind === "stub",
     ).length,
+    outputPaths: approvedPageUpdates.map(({ outputPath }) =>
+      formatRelativePath(rootPath, outputPath),
+    ),
   };
+}
+
+export async function createCommitResult(options: {
+  additionalAuditEntries?: readonly PendingAuditEntry[];
+  allowHighRisk?: boolean;
+  cwd: string;
+  inputPath: string;
+  message: string;
+}): Promise<CommitResult> {
+  const effects = createEmptyOperationEffects();
+
+  try {
+    return await createCommitResultWithEffects(options, effects);
+  } catch (error) {
+    if (error instanceof DyknowOperationError) throw error;
+
+    if (effects.localCommit === "not_attempted") {
+      effects.localCommit = "not_created";
+    }
+
+    throw createOperationError(
+      error instanceof Error ? error.message : "Unknown commit error.",
+      effects,
+    );
+  }
 }

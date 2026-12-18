@@ -62,7 +62,12 @@ async function report(cwd: string) {
 }
 
 export async function handleMonitorStatus(cwd: string) {
-  return { output: JSON.stringify(await report(cwd), null, 2), code: 0 };
+  const health = await report(cwd);
+  return {
+    output: JSON.stringify(health, null, 2),
+    code: 0,
+    data: { action: "status", ...health },
+  };
 }
 
 export async function handleMonitorHealth(cwd: string) {
@@ -70,6 +75,7 @@ export async function handleMonitorHealth(cwd: string) {
   return {
     output: `DyKnow system is ${health.isHealthy ? "healthy" : "unhealthy"} (${health.warningLevel}); ${health.unreviewedProposalCount} unreviewed proposal(s)`,
     code: health.isHealthy ? 0 : 1,
+    data: { action: "health", ...health },
   };
 }
 
@@ -88,26 +94,42 @@ export async function handleMonitorAlert(cwd: string, webhookUrl?: string) {
       body: JSON.stringify(alert),
     });
     if (!response.ok) {
+      const error = `Webhook returned status ${response.status}`;
       return {
-        output: JSON.stringify(
-          { alert, error: `Webhook returned status ${response.status}` },
-          null,
-          2,
-        ),
+        output: JSON.stringify({ alert, error }, null, 2),
         code: 1,
+        error,
+        data: {
+          action: "alert",
+          alert,
+          webhookSent: false,
+          webhookStatus: response.status,
+        },
       };
     }
+    return {
+      output: JSON.stringify(alert, null, 2),
+      code: 0,
+      data: {
+        action: "alert",
+        alert,
+        webhookSent: true,
+        webhookStatus: response.status,
+      },
+    };
   }
-  return { output: JSON.stringify(alert, null, 2), code: 0 };
+  return {
+    output: JSON.stringify(alert, null, 2),
+    code: 0,
+    data: { action: "alert", alert, webhookSent: false },
+  };
 }
 
 export async function handleMonitorConfig(cwd: string) {
+  const monitoring = await monitoringConfig(cwd);
   return {
-    output: JSON.stringify(
-      { monitoring: await monitoringConfig(cwd) },
-      null,
-      2,
-    ),
+    output: JSON.stringify({ monitoring }, null, 2),
     code: 0,
+    data: { action: "config", monitoring },
   };
 }

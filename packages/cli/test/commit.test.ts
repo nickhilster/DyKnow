@@ -116,7 +116,7 @@ describe("dyknow commit", () => {
 
     const stdout: string[] = [];
     const stderr: string[] = [];
-    const exitCode = await runCli(["commit"], {
+    const exitCode = await runCli(["commit", "--json"], {
       cwd: root,
       stdout: (message) => {
         stdout.push(message);
@@ -144,10 +144,38 @@ describe("dyknow commit", () => {
       .map((line) => AuditLogEntrySchema.parse(JSON.parse(line)));
     const commitSubject = await runGit(root, ["log", "-1", "--pretty=%s"]);
     const status = await runGit(root, ["status", "--short"]);
+    expect(stdout).toHaveLength(1);
+    const report = JSON.parse(stdout[0] ?? "{}");
 
     expect(exitCode).toBe(0);
     expect(stderr).toEqual([]);
-    expect(stdout[0]).toContain("Applied 1 approved update proposal(s)");
+    expect(report).toMatchObject({
+      contract: "dyknow.commit",
+      reportVersion: 1,
+      ok: true,
+      inputPath: DEFAULT_UPDATE_OUTPUT_PATH,
+      commitHash: expect.any(String),
+      publishedProposals: 1,
+      outputPaths: ["docs/product-overview.md"],
+      effects: {
+        localBranch: "not_attempted",
+        localCommit: "created",
+        gitIndex: "updated",
+        remoteBranch: "not_attempted",
+        pullRequest: "not_attempted",
+        outputPaths: expect.arrayContaining([
+          "docs/product-overview.md",
+          DEFAULT_UPDATE_OUTPUT_PATH,
+          "docs/dyknow/.state/audit-log.jsonl",
+        ]),
+        auditEvents: {
+          commit: "written",
+          prPrepared: "not_written",
+          prOpened: "not_written",
+        },
+      },
+    });
+    expect(report.effects.localCommitHash).toBe(report.commitHash);
     expect(pageText).toContain("Approved content.");
     expect(batch.drafts[0]?.proposal.reviewState).toBe("Published");
     expect(auditEntries).toHaveLength(1);
@@ -449,6 +477,7 @@ describe("dyknow commit", () => {
 
   it("requires an explicit flag before publishing high-risk approved proposals", async () => {
     const root = await mkdtemp(join(tmpdir(), "dyknow-commit-"));
+    const stdout: string[] = [];
     const stderr: string[] = [];
 
     await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
@@ -535,16 +564,45 @@ describe("dyknow commit", () => {
       "utf8",
     );
 
-    const exitCode = await runCli(["commit"], {
+    const exitCode = await runCli(["commit", "--json"], {
       cwd: root,
+      stdout: (message) => {
+        stdout.push(message);
+      },
       stderr: (message) => {
         stderr.push(message);
       },
     });
+    const report = JSON.parse(stdout[0] ?? "{}");
 
     expect(exitCode).toBe(1);
-    expect(stderr[0]).toContain("--allow-high-risk");
-    expect(stderr[0]).toContain("product-overview");
+    expect(stderr).toEqual([]);
+    expect(stdout).toHaveLength(1);
+    expect(report).toMatchObject({
+      contract: "dyknow.commit",
+      reportVersion: 1,
+      ok: false,
+      errors: [
+        {
+          code: "high_risk_requires_override",
+          message: expect.stringContaining("--allow-high-risk"),
+        },
+      ],
+      effects: {
+        localBranch: "not_attempted",
+        localCommit: "not_created",
+        gitIndex: "unchanged",
+        remoteBranch: "not_attempted",
+        pullRequest: "not_attempted",
+        outputPaths: [],
+        auditEvents: {
+          commit: "not_written",
+          prPrepared: "not_written",
+          prOpened: "not_written",
+        },
+      },
+    });
+    expect(report.errors[0].message).toContain("product-overview");
   }, 15000);
 
   it("keeps a custom status report out of an approved commit", async () => {

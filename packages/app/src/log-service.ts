@@ -20,13 +20,15 @@ export type AuditLogReport = {
   report: string;
   shownEntries: number;
   totalEntries: number;
+  entries: ReportAuditEntry[];
+  filters: { source: LogSource; action: LogActionFilter };
 };
 
 export function supportsLogSourceFiltering(inputPath: string): boolean {
   return inputPath === DEFAULT_REVIEW_AUDIT_LOG_PATH;
 }
 
-type ReportAuditEntry = {
+export type ReportAuditEntry = {
   entry: AuditLogEntry;
   inputPath: string;
   source: Exclude<LogSource, "all">;
@@ -324,6 +326,8 @@ export async function createAuditLogReport(options: {
         : formatMissingAuditReport(reportPaths, options.inputPath),
       shownEntries: 0,
       totalEntries: 0,
+      entries: [],
+      filters: { source: options.source, action: options.action },
     };
   }
 
@@ -350,5 +354,7 @@ export async function createAuditLogReport(options: {
     ),
     shownEntries: shownEntries.length,
     totalEntries: entries.length,
+    entries: shownEntries,
+    filters: { source: options.source, action: options.action },
   };
 }

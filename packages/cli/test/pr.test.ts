@@ -173,6 +173,7 @@ describe("dyknow pr", () => {
         "dyknow/test-approved-updates",
         "--title",
         "Apply approved DyKnow updates",
+        "--json",
       ],
       {
         cwd: root,
@@ -224,13 +225,24 @@ describe("dyknow pr", () => {
     ]);
     const commitSubject = await runGit(root, ["log", "-1", "--pretty=%s"]);
     const status = await runGit(root, ["status", "--short"]);
+    expect(stdout).toHaveLength(1);
+    const report = JSON.parse(stdout[0] ?? "{}");
 
     expect(stderr).toEqual([]);
     expect(exitCode).toBe(0);
-    expect(stdout[0]).toContain(
-      "opened PR https://github.com/example/DyKnow/pull/99",
-    );
-    expect(stdout[0]).toContain("Applied 1 approved update proposal(s)");
+    expect(report).toMatchObject({
+      contract: "dyknow.pr",
+      reportVersion: 1,
+      ok: true,
+      base: "main",
+      branch: "dyknow/test-approved-updates",
+      commitHash: expect.any(String),
+      publishedProposals: 1,
+      url: "https://github.com/example/DyKnow/pull/99",
+      auditEvents: { prPrepared: true, prOpened: true },
+      outputPaths: expect.arrayContaining(["docs/product-overview.md"]),
+      publishMode: "approved",
+    });
     expect(pageText).toContain("Approved content.");
     expect(batch.drafts[0]?.proposal.reviewState).toBe("Published");
     expect(auditEntries).toHaveLength(2);
@@ -512,6 +524,7 @@ describe("dyknow pr", () => {
   it("requires an explicit flag before opening a PR for high-risk approved proposals", async () => {
     const root = await mkdtemp(join(tmpdir(), "dyknow-pr-"));
     const remote = await mkdtemp(join(tmpdir(), "dyknow-pr-remote-"));
+    const stdout: string[] = [];
     const stderr: string[] = [];
 
     await mkdir(join(root, "docs", "dyknow", ".state"), { recursive: true });
@@ -602,16 +615,55 @@ describe("dyknow pr", () => {
       "utf8",
     );
 
-    const exitCode = await runCli(["pr", "--branch", "dyknow/test-high-risk"], {
-      cwd: root,
-      stderr: (message) => {
-        stderr.push(message);
+    const exitCode = await runCli(
+      ["pr", "--branch", "dyknow/test-high-risk", "--json"],
+      {
+        cwd: root,
+        stdout: (message) => {
+          stdout.push(message);
+        },
+        stderr: (message) => {
+          stderr.push(message);
+        },
       },
-    });
+    );
+    const report = JSON.parse(stdout[0] ?? "{}");
+    const branchName = await runGit(root, ["branch", "--show-current"]);
+    const branchHead = await runGit(root, ["rev-parse", "HEAD"]);
+    const mainHead = await runGit(root, ["rev-parse", "main"]);
+    const remoteHeads = await runGit(remote, [
+      "for-each-ref",
+      "--format=%(refname:short)",
+      "refs/heads",
+    ]);
 
     expect(exitCode).toBe(1);
-    expect(stderr[0]).toContain("--allow-high-risk");
-    expect(stderr[0]).toContain("product-overview");
+    expect(stdout).toHaveLength(1);
+    expect(stderr).toEqual([]);
+    expect(report).toMatchObject({
+      contract: "dyknow.pr",
+      reportVersion: 1,
+      ok: false,
+      errors: [
+        {
+          code: "high_risk_requires_override",
+          message: expect.stringContaining("--allow-high-risk"),
+        },
+      ],
+      effects: {
+        branchName: "dyknow/test-high-risk",
+        localBranch: "created",
+        localCommit: "not_created",
+        remoteBranch: "not_attempted",
+        pullRequest: "not_attempted",
+        outputPaths: [],
+        auditEvents: { prPrepared: "not_written", prOpened: "not_written" },
+      },
+    });
+    expect(report.errors[0].message).toContain("product-overview");
+    expect(branchName).toBe("dyknow/test-high-risk");
+    expect(branchHead).toBe(mainHead);
+    expect(remoteHeads).not.toContain("dyknow/test-high-risk");
   }, 15000);
 
   it("records a prepared PR publish audit entry before an external PR creation failure", async () => {
@@ -710,13 +762,21 @@ describe("dyknow pr", () => {
     process.env.PATH = `${tools};${originalPath}`;
     process.env.DYKNOW_GH_COMMAND = `node ${failingGhCommand}`;
 
+    const stdout: string[] = [];
     const stderr: string[] = [];
-    const exitCode = await runCli(["pr", "--branch", "dyknow/test-failed-pr"], {
-      cwd: root,
-      stderr: (message) => {
-        stderr.push(message);
+    const exitCode = await runCli(
+      ["pr", "--branch", "dyknow/test-failed-pr", "--json"],
+      {
+        cwd: root,
+        stdout: (message) => {
+          stdout.push(message);
+        },
+        stderr: (message) => {
+          stderr.push(message);
+        },
       },
-    });
+    );
+    const report = JSON.parse(stdout[0] ?? "{}");
 
     const auditText = await readFile(
       join(root, "docs", "dyknow", ".state", "audit-log.jsonl"),
@@ -728,7 +788,22 @@ describe("dyknow pr", () => {
       .map((line) => AuditLogEntrySchema.parse(JSON.parse(line)));
 
     expect(exitCode).toBe(1);
-    expect(stderr).not.toEqual([]);
+    expect(stdout).toHaveLength(1);
+    expect(stderr).toEqual([]);
+    expect(report).toMatchObject({
+      contract: "dyknow.pr",
+      reportVersion: 1,
+      ok: false,
+      errors: [{ message: expect.any(String) }],
+      effects: {
+        localBranch: "created",
+        localCommit: "created",
+        remoteBranch: "pushed",
+        pullRequest: "unknown",
+        outputPaths: expect.arrayContaining(["docs/product-overview.md"]),
+        auditEvents: { prPrepared: "written", prOpened: "not_written" },
+      },
+    });
     expect(auditEntries.map((entry) => entry.action)).toEqual([
       "publish:commit",
       "publish:pr-prepared",

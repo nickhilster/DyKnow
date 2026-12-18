@@ -21,9 +21,14 @@ sources:
   - ../packages/mcp-server/src/server.ts
   - ../packages/core/src/index.ts
   - ../packages/core/src/contracts.ts
-last_reviewed: 2026-06-26
+  - ../packages/core/src/json-contracts.ts
+  - ../IDE-PROTOCOL.md
+  - json-contracts.md
+last_reviewed: 2026-12-18
 confidence: high
 ---
+
+> **Current-contract note:** This document preserves the original MCP pivot plan. Its early request/response examples and open questions are historical, not the current API specification. Use [DyKnow JSON Contracts](json-contracts.md) for Local v1 tool inputs, report fields, output paths, and mutation effects, and [IDE-PROTOCOL.md](../IDE-PROTOCOL.md) for the approved integration protocol.
 
 ## Summary
 
@@ -568,13 +573,14 @@ Response:
 
 Use these rules for every MCP tool:
 
-1. Return structured data first, not terminal-formatted text.
-2. Include artifact paths when a command writes files.
-3. Include one `nextRecommendedAction` string so agents can chain the workflow safely.
+1. Return the shared versioned report envelope in `structuredContent`; keep text content human-readable.
+2. Include the command-specific artifact paths documented in [DyKnow JSON Contracts](json-contracts.md).
+3. Keep `warnings` and `errors` arrays present, including on nonzero tool failures.
 4. Never return secrets or raw sensitive file contents.
 5. Keep mutation tools explicit and narrow.
-6. Preserve the current high-risk publish guard on `commit` and `open_pr`.
-7. Prefer one proposal per review mutation tool call.
+6. Preserve approval, high-risk, worktree, commit, and PR publication guards.
+7. Report known partial mutation effects or mark the outcome `unknown`; do not imply rollback after a side effect may have begun.
+8. Prefer one proposal per review mutation tool call.
 
 ## Acceptance criteria for the MCP pivot
 

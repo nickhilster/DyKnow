@@ -5,6 +5,8 @@ audience: agent
 sources:
   - docs/sources/dyknow_local_whitepaper.md
   - docs/release-scope.md
+  - docs/json-contracts.md
+  - IDE-PROTOCOL.md
   - CLAUDE.md
   - package.json
   - tsconfig.json
@@ -17,6 +19,7 @@ sources:
   - docs/dyknow/.state/update-proposals.json
   - packages/cli/src/audit.ts
   - packages/cli/src/log.ts
+  - packages/core/src/json-contracts.ts
   - packages/core/src/contracts.ts
   - packages/core/src/config.ts
   - packages/core/src/repo-diff.ts
@@ -27,6 +30,7 @@ sources:
   - packages/app/src/proposal-service.ts
   - packages/app/src/scan-service.ts
   - packages/app/src/status-service.ts
+  - packages/app/src/operation-error.ts
   - packages/app/src/update-service.ts
   - packages/cli/src/diff.ts
   - packages/cli/src/commit.ts
@@ -37,7 +41,7 @@ sources:
   - packages/cli/src/scan.ts
   - packages/cli/src/status.ts
   - packages/cli/src/update.ts
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-18
 confidence: high
 ---
 
@@ -45,7 +49,7 @@ confidence: high
 
 This repository is the working concept, documentation hub, and bootstrap implementation workspace for **DyKnow** — a local-first system for maintaining source-backed Dynamic Knowledge Pages. The current product target is DyKnow Local; DyKnow Cloud remains a separate local-only prototype and is not a deployable or released service.
 
-The repo now contains the founding whitepaper, a wiki of source-backed pages, a TypeScript/npm workspace for DyKnow Local shared contracts, a reusable application layer, and working `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow commit`, and `dyknow pr` commands that generate the repo-local config, repo-map and repo-diff snapshots, draft update proposals, persist review decisions, pretty-print recent audit entries across committed and git-local runtime audit files, generate an HTML status report, and publish approved changes into reviewable branches. The repo also now includes a stdio MCP server for agent-native clients across both read and mutation flows.
+The repo now contains the founding whitepaper, a wiki of source-backed pages, a TypeScript/npm workspace for DyKnow Local shared contracts, a reusable application layer, and working `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow commit`, and `dyknow pr` commands that generate the repo-local config, repo-map and repo-diff snapshots, draft update proposals, persist review decisions, pretty-print recent audit entries across committed and git-local runtime audit files, generate an HTML status report, and publish approved changes into reviewable branches. The repo also includes a stdio MCP server for agent-native clients across read and mutation flows. Supported Local CLI commands and MCP tools expose aligned, versioned `reportVersion: 1` JSON contracts; commit and PR reports include structured partial-effect states.
 
 ## Release scope and qualification
 

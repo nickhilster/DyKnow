@@ -3,7 +3,11 @@ import { basename, dirname, relative, resolve } from "node:path";
 import { stdin as input, stdout as output } from "node:process";
 import { createInterface } from "node:readline/promises";
 
-import { findExistingWorkspacePathCaseInsensitive } from "@dyknow/app";
+import {
+  DyknowOperationError,
+  findExistingWorkspacePathCaseInsensitive,
+  listProposals,
+} from "@dyknow/app";
 import {
   DEFAULT_IGNORED_SOURCE_PATTERNS,
   DEFAULT_REPO_DIFF_OUTPUT_PATH,
@@ -13,9 +17,15 @@ import {
   DEFAULT_UPDATE_OUTPUT_PATH,
   DYKNOW_CONFIG_FILE_NAME,
   DYKNOW_CONFIG_SCHEMA_FILE_NAME,
+  DYKNOW_JSON_CONTRACTS,
+  type DyknowJsonContract,
+  type DyknowReportIssue,
   type InitialStackProfile,
   type RepoMapWarning,
   RepoMapWarningCodeSchema,
+  createDyknowReport,
+  createDyknowReportError,
+  createDyknowRepositoryContext,
   createInitialDyknowConfig,
   parseDyknowConfig,
   renderDyknowConfig,
@@ -64,6 +74,9 @@ type CliWriter = (message: string) => void;
 export type CliContext = {
   cwd?: string;
   prompt?: (message: string) => Promise<string>;
+  setJsonData?: (data: Record<string, unknown>) => void;
+  setJsonErrorCode?: (code: string) => void;
+  setJsonWarnings?: (warnings: readonly DyknowReportIssue[]) => void;
   stderr?: CliWriter;
   stdout?: CliWriter;
 };
@@ -470,6 +483,7 @@ function formatHelp(): string {
     "DyKnow Local CLI",
     "",
     "Implemented commands:",
+    "Add --json to supported Local commands for a versioned report (reportVersion 1).",
     "- dyknow init [--force] [--connected] [--interactive] [--project-name <name>]",
     "- dyknow scan [--config <path>] [--output <path>] [--fail-on <dependency-policy|parse-error|secret-pattern>]...",
     "- dyknow diff [--config <path>] [--snapshot <path>] [--output <path>]",
@@ -565,6 +579,22 @@ async function handleInit(args: readonly string[], context?: CliContext) {
   if (excluded.length > 0) {
     stdout(formatExcludedRootsNotice(excluded));
   }
+  context?.setJsonData?.({
+    created: [relative(cwd, configPath), relative(cwd, schemaPath)],
+    mode: initSelection.mode,
+    projectName: initSelection.projectName,
+    stackProfile: initSelection.stackProfile,
+    redirected,
+    allowedSources: config.allowedSources,
+    excludedCommonRoots: excluded,
+  });
+  context?.setJsonWarnings?.(
+    excluded.map((root) => ({
+      code: "common_source_root_excluded",
+      message: `Common source root ${root} is not covered by allowedSources.`,
+      path: root,
+    })),
+  );
   return 0;
 }
 
@@ -597,6 +627,22 @@ async function handleScan(args: readonly string[], context?: CliContext) {
       `${outputPath}`,
       `${JSON.stringify(repoMap, null, 2)}\n`,
       "utf8",
+    );
+    const failOn = repoMap.warnings
+      .filter((warning) => options.failOn.includes(warning.code))
+      .map((warning) => warning.code);
+    context?.setJsonData?.({
+      filesScanned: repoMap.files.length,
+      outputPath: relative(cwd, outputPath),
+      configPath: relative(cwd, configPath),
+      failOn,
+    });
+    context?.setJsonWarnings?.(
+      repoMap.warnings.map((warning) => ({
+        code: warning.code,
+        message: warning.message,
+        ...(warning.path ? { path: warning.path } : {}),
+      })),
     );
 
     stdout(
@@ -642,6 +688,19 @@ async function handleDiff(args: readonly string[], context?: CliContext) {
       snapshotPath: options.snapshotPath,
     });
     const outputPath = repoDiff.outputPath || DEFAULT_REPO_DIFF_OUTPUT_PATH;
+    context?.setJsonData?.({
+      baseSnapshotPath: repoDiff.baseSnapshotPath,
+      outputPath,
+      summary: repoDiff.summary,
+      affectedPages: repoDiff.affectedPages.map((page) => page.pageId),
+    });
+    context?.setJsonWarnings?.(
+      repoDiff.addedWarnings.map((warning) => ({
+        code: warning.code,
+        message: warning.message,
+        ...(warning.path ? { path: warning.path } : {}),
+      })),
+    );
 
     stdout(
       `Compared ${repoDiff.baseSnapshotPath} to the current workspace and wrote ${outputPath} with ${repoDiff.summary.addedFiles} added, ${repoDiff.summary.changedFiles} changed, and ${repoDiff.summary.removedFiles} removed file(s).`,
@@ -663,6 +722,20 @@ async function handleUpdate(args: readonly string[], context?: CliContext) {
       configPath: options.configPath,
       diffPath: options.diffPath,
       outputPath: options.outputPath,
+    });
+    context?.setJsonData?.({
+      outputPath: updateBatch.outputPath,
+      providerId: updateBatch.providerId,
+      summary: updateBatch.summary,
+      proposalStates: updateBatch.drafts.map((draft) => ({
+        pageId: draft.proposal.pageId,
+        reviewState: draft.proposal.reviewState,
+        risk: draft.proposal.risk,
+        confidence: draft.proposal.confidence,
+        ...(draft.proposal.draftKind
+          ? { draftKind: draft.proposal.draftKind }
+          : {}),
+      })),
     });
 
     stdout(
@@ -709,11 +782,42 @@ async function handleReview(args: readonly string[], context?: CliContext) {
     const result = await createReviewUpdateBatch(reviewBatchOptions);
 
     if (!result.decision) {
+      const proposals = await listProposals({
+        cwd,
+        inputPath: options.inputPath,
+      });
+      context?.setJsonData?.({
+        inputPath: proposals.inputPath,
+        summary: {
+          total: proposals.batch.drafts.length,
+          matching: proposals.drafts.length,
+        },
+        proposals: proposals.drafts.map((draft) => ({
+          pageId: draft.proposal.pageId,
+          summary: draft.proposal.summary,
+          reviewState: draft.proposal.reviewState,
+          risk: draft.proposal.risk,
+          confidence: draft.proposal.confidence,
+          ...(draft.proposal.draftKind
+            ? { draftKind: draft.proposal.draftKind }
+            : {}),
+          sources: draft.proposal.sources,
+        })),
+      });
       stdout(
         `Loaded ${result.totalDrafts} update proposal(s) from ${result.outputPath}: ${result.summary}.`,
       );
       return 0;
     }
+
+    context?.setJsonData?.({
+      outputPath: result.outputPath,
+      decision: result.decision,
+      updatedProposals: result.updatedProposals,
+      totalProposals: result.totalDrafts,
+      summary: result.summary,
+      targets: options.all ? "all" : options.pageIds,
+    });
 
     if (result.decision === "Skipped") {
       stdout(
@@ -761,6 +865,17 @@ async function handleLog(args: readonly string[], context?: CliContext) {
       source: options.source,
       action: options.action,
     });
+    context?.setJsonData?.({
+      inputPath: result.inputPath,
+      entries: result.entries.map((reportEntry) => ({
+        ...reportEntry.entry,
+        sourceLabel: reportEntry.source,
+        inputPath: reportEntry.inputPath,
+      })),
+      totalEntries: result.totalEntries,
+      shownEntries: result.shownEntries,
+      filters: result.filters,
+    });
 
     stdout(result.report);
     return 0;
@@ -781,6 +896,14 @@ async function handleCommit(args: readonly string[], context?: CliContext) {
       inputPath: options.inputPath,
       message: options.message,
     });
+    context?.setJsonData?.({
+      inputPath: result.inputPath,
+      commitHash: result.commitHash,
+      effects: result.effects,
+      publishedProposals: result.publishedProposals,
+      publishedStubProposals: result.publishedStubProposals,
+      outputPaths: result.outputPaths,
+    });
 
     stdout(
       `Applied ${result.publishedProposals} approved update proposal(s) and created commit ${result.commitHash}.`,
@@ -792,6 +915,10 @@ async function handleCommit(args: readonly string[], context?: CliContext) {
     }
     return 0;
   } catch (error) {
+    if (error instanceof DyknowOperationError) {
+      context?.setJsonData?.(error.payload);
+      context?.setJsonErrorCode?.(error.reportCode);
+    }
     stderr(error instanceof Error ? error.message : "Unknown commit error.");
     return 1;
   }
@@ -806,6 +933,13 @@ async function handleStatus(args: readonly string[], context?: CliContext) {
       allowExternalOutput: options.outputPathExplicit,
       cwd,
       outputPath: options.outputPath,
+    });
+    context?.setJsonData?.({
+      outputPath: result.outputPath,
+      repoState: result.repoState,
+      proposalSummary: result.proposalSummary,
+      auditSummary: result.auditSummary,
+      outputRegistered: result.outputRegistered,
     });
 
     const isExternalOutput =
@@ -848,6 +982,18 @@ async function handlePr(args: readonly string[], context?: CliContext) {
       title: options.title,
       ...(options.branch ? { branch: options.branch } : {}),
     });
+    context?.setJsonData?.({
+      base: result.base,
+      branch: result.branch,
+      commitHash: result.commitHash,
+      publishedProposals: result.publishedProposals,
+      publishedStubProposals: result.publishedStubProposals,
+      url: result.url,
+      effects: result.effects,
+      auditEvents: result.auditEvents,
+      outputPaths: result.outputPaths,
+      publishMode: result.publishMode,
+    });
 
     if (result.publishMode === "approved") {
       stdout(
@@ -861,6 +1007,10 @@ async function handlePr(args: readonly string[], context?: CliContext) {
     );
     return 0;
   } catch (error) {
+    if (error instanceof DyknowOperationError) {
+      context?.setJsonData?.(error.payload);
+      context?.setJsonErrorCode?.(error.reportCode);
+    }
     stderr(error instanceof Error ? error.message : "Unknown pr error.");
     return 1;
   }
@@ -878,7 +1028,20 @@ async function handleMonitor(args: readonly string[], context?: CliContext) {
           : options.subcommand === "config"
             ? await handleMonitorConfig(cwd)
             : await handleMonitorStatus(cwd);
-    (result.code === 0 ? stdout : stderr)(result.output);
+    if (context?.setJsonData) {
+      context.setJsonData(result.data);
+      if (result.code === 0) {
+        stdout(result.output);
+      } else {
+        stderr(
+          "error" in result && typeof result.error === "string"
+            ? result.error
+            : result.output,
+        );
+      }
+    } else {
+      (result.code === 0 ? stdout : stderr)(result.output);
+    }
     return result.code;
   } catch (error) {
     stderr(error instanceof Error ? error.message : "Unknown monitor error.");
@@ -890,7 +1053,7 @@ export function formatBootstrapStatus(): string {
   return formatHelp();
 }
 
-export async function runCli(
+async function dispatchCliCommand(
   args: readonly string[],
   context?: CliContext,
 ): Promise<number> {
@@ -962,4 +1125,198 @@ export async function runCli(
 
   stderr(`Unknown command: ${command}`);
   return 1;
+}
+
+const JSON_VALUE_OPTIONS = new Set([
+  "--api",
+  "--action",
+  "--base",
+  "--branch",
+  "--config",
+  "--diff",
+  "--email",
+  "--input",
+  "--limit",
+  "--message",
+  "--organization",
+  "--output",
+  "--page",
+  "--password",
+  "--project-name",
+  "--snapshot",
+  "--source",
+  "--text",
+  "--title",
+  "--webhook-url",
+  "--workspace",
+]);
+
+function extractJsonOption(args: readonly string[]) {
+  let json = false;
+  let duplicate = false;
+  const commandArgs: string[] = [];
+
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index] ?? "";
+    const previousArgument = index > 0 ? args[index - 1] : undefined;
+    if (
+      argument === "--json" &&
+      !JSON_VALUE_OPTIONS.has(previousArgument ?? "")
+    ) {
+      if (json) duplicate = true;
+      json = true;
+      continue;
+    }
+    commandArgs.push(argument);
+  }
+
+  return { commandArgs, duplicate, json };
+}
+
+function getJsonContract(
+  args: readonly string[],
+): DyknowJsonContract | undefined {
+  const [command, ...commandArgs] = args;
+  if (
+    command === "init" ||
+    command === "scan" ||
+    command === "diff" ||
+    command === "update" ||
+    command === "log" ||
+    command === "status" ||
+    command === "commit" ||
+    command === "pr"
+  ) {
+    return DYKNOW_JSON_CONTRACTS[
+      command === "pr" ? "pr" : command
+    ] as DyknowJsonContract;
+  }
+
+  if (command === "review") {
+    const mutationFlags = [
+      "--approve",
+      "--reject",
+      "--escalate",
+      "--edit",
+      "--skip",
+      "--regenerate",
+    ];
+    return mutationFlags.some((flag) => commandArgs.includes(flag))
+      ? DYKNOW_JSON_CONTRACTS.review
+      : DYKNOW_JSON_CONTRACTS.listProposals;
+  }
+
+  if (command === "monitor") return DYKNOW_JSON_CONTRACTS.monitor;
+  return undefined;
+}
+
+function getJsonInteractionError(args: readonly string[]): string | undefined {
+  const [command, ...commandArgs] = args;
+  if (command === "init" && commandArgs.includes("--interactive")) {
+    return "dyknow init --interactive cannot be combined with --json.";
+  }
+  if (
+    command === "review" &&
+    (commandArgs.includes("--interactive") || commandArgs.includes("--editor"))
+  ) {
+    return "dyknow review --interactive/--editor cannot be combined with --json.";
+  }
+  return undefined;
+}
+
+export async function runCli(
+  args: readonly string[],
+  context?: CliContext,
+): Promise<number> {
+  const extracted = extractJsonOption(args);
+  if (!extracted.json) return dispatchCliCommand(args, context);
+
+  const contract = getJsonContract(extracted.commandArgs);
+  if (!contract) return 1;
+
+  const baseContext = getContext(context);
+  const errorLines: string[] = [];
+  let payload: Record<string, unknown> | undefined;
+  let commandErrorCode: string | undefined;
+  let commandWarnings: readonly DyknowReportIssue[] = [];
+  const commandContext: CliContext = {
+    ...context,
+    stdout: () => {},
+    stderr: (message) => errorLines.push(message),
+    setJsonData: (data) => {
+      payload = { ...payload, ...data };
+    },
+    setJsonErrorCode: (code) => {
+      commandErrorCode = code;
+    },
+    setJsonWarnings: (warnings) => {
+      commandWarnings = [...warnings];
+    },
+  };
+
+  let exitCode = 1;
+  const interactionError = getJsonInteractionError(extracted.commandArgs);
+  if (extracted.duplicate || interactionError) {
+    errorLines.push(
+      interactionError ?? "Specify --json only once per command.",
+    );
+  } else {
+    try {
+      exitCode = await dispatchCliCommand(
+        extracted.commandArgs,
+        commandContext,
+      );
+    } catch (error) {
+      errorLines.push(
+        error instanceof Error ? error.message : "Unknown command error.",
+      );
+    }
+  }
+
+  const warnings = [...commandWarnings];
+  if (exitCode === 0) {
+    warnings.push(
+      ...errorLines.map((message) =>
+        createDyknowReportError(message, "command_warning"),
+      ),
+    );
+  }
+
+  const failOnWarnings =
+    extracted.commandArgs[0] === "scan" &&
+    Array.isArray(payload?.failOn) &&
+    payload.failOn.length > 0;
+  let errors =
+    exitCode === 0
+      ? []
+      : errorLines.map((message) =>
+          createDyknowReportError(
+            message,
+            commandErrorCode ??
+              (failOnWarnings ? "fail_on_warning" : "command_failed"),
+          ),
+        );
+  if (exitCode !== 0 && errors.length === 0) {
+    errors = [createDyknowReportError("Command failed.")];
+  }
+  if (exitCode === 0 && !payload) {
+    exitCode = 1;
+    errors = [
+      createDyknowReportError(
+        "This command completed without a structured JSON result.",
+        "missing_json_result",
+      ),
+    ];
+  }
+
+  const report = createDyknowReport({
+    contract,
+    repository: createDyknowRepositoryContext(baseContext.cwd),
+    ok: exitCode === 0,
+    ...(payload ? { payload } : {}),
+    warnings,
+    errors,
+  });
+  baseContext.stdout(JSON.stringify(report, null, 2));
+  return exitCode;
 }

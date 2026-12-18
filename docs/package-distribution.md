@@ -28,7 +28,7 @@ The local release-preparation implementation uses two self-contained command pac
 - Internal workspaces (`app`, `core`, `cloud-shared`, `cloud-api`, `cloud-web`, and the deprecated VS Code extension) are marked private. Only the CLI and MCP workspaces are intended to be publishable.
 - Each tarball allowlist is exactly `LICENSE`, `README.md`, `dist/bin.js`, and `package.json`. Generated declarations, source maps, TypeScript build metadata, repository state, and source trees are excluded.
 - Package metadata declares Node.js `>=22.12.0`, `bin` names, repository metadata, and `prepack` build hooks. `esbuild` is a development dependency only; consumers install no runtime dependency graph.
-- `npm run smoke:packed-install` creates tarballs in a temporary directory, installs them offline into a clean consumer project, checks the package file allowlist and dependency metadata, then exercises the installed `dyknow` shim (`--help`, `init`, `scan`, `diff`) and MCP initialize/tools-list handshake. It does not contact the npm registry or publish anything. CI runs this check on Linux, macOS, and Windows.
+- `npm run smoke:packed-install` creates tarballs in an isolated temporary directory, installs them offline into a clean consumer project, checks the package file allowlist and dependency metadata, then exercises the installed `dyknow` shim (`--help`, `init`, `scan`, `diff`, and a versioned `scan --json` report) plus the MCP initialize/tools-list handshake and versioned `dyknow_scan` tool result. It does not contact the npm registry or publish anything. CI runs this check on Linux, macOS, and Windows.
 
 ## Dependency-audit decision
 

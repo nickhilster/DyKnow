@@ -15,6 +15,7 @@ Catalog of every Dynamic Knowledge Page in this wiki. Keep entries to one line. 
 ## Technical
 
 - [Architecture](architecture.md) — components of DyKnow Cloud, DyKnow Local, and the shared engine.
+- [DyKnow JSON Contracts](json-contracts.md) — versioned CLI/MCP report envelopes, payloads, and mutation effects.
 - [MCP Server Plan](mcp-server-plan.md) — pivot rationale, extraction record, shipped MCP tools, and remaining MCP questions.
 - [Setup Guide](setup-guide.md) — current DyKnow Local CLI workflow from init through PR.
 - [Package Distribution](package-distribution.md) — CLI/MCP tarball model, audit remediation, and pre-publication gates.

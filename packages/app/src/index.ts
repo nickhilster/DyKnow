@@ -5,6 +5,7 @@ export * from "./diff-service.js";
 export * from "./pr-service.js";
 export * from "./proposal-service.js";
 export * from "./log-service.js";
+export * from "./operation-error.js";
 export * from "./review-service.js";
 export * from "./scan-service.js";
 export * from "./security.js";

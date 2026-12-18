@@ -46,6 +46,14 @@ type WorkingTreeEntry = {
 
 type StatusReportResult = {
   outputPath: string;
+  repoState: { branch: string; head: string; dirty: boolean };
+  proposalSummary: { total: number; byState: Record<string, number> };
+  auditSummary: {
+    committedEntries: number;
+    runtimeEntries: number;
+    totalEntries: number;
+  };
+  outputRegistered: boolean;
 };
 
 function escapeHtml(value: string): string {
@@ -703,6 +711,15 @@ export async function createStatusReport(options: {
   const displayPath = isExternal
     ? toPortablePath(outputPath)
     : formatRelativePath(rootPath, outputPath);
+  const proposalStateCounts = (updateBatchArtifact?.data.drafts ?? []).reduce<
+    Record<string, number>
+  >((counts, draft) => {
+    const state = draft.proposal.reviewState;
+    counts[state] = (counts[state] ?? 0) + 1;
+    return counts;
+  }, {});
+  const committedEntryCount = committedAuditEntries.length;
+  const runtimeEntryCount = runtimeAuditEntries.length;
   const reportContent = renderStatusReport({
     auditEntries: [...committedAuditEntries, ...runtimeAuditEntries],
     branch,
@@ -727,5 +744,20 @@ export async function createStatusReport(options: {
 
   return {
     outputPath: displayPath,
+    repoState: {
+      branch,
+      head,
+      dirty: statusSummary.trim().length > 0,
+    },
+    proposalSummary: {
+      total: updateBatchArtifact?.data.drafts.length ?? 0,
+      byState: proposalStateCounts,
+    },
+    auditSummary: {
+      committedEntries: committedEntryCount,
+      runtimeEntries: runtimeEntryCount,
+      totalEntries: committedEntryCount + runtimeEntryCount,
+    },
+    outputRegistered: !isExternal,
   };
 }

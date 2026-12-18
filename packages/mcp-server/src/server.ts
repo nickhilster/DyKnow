@@ -10,6 +10,7 @@ import {
   DEFAULT_STATUS_OUTPUT_PATH,
   DEFAULT_UPDATE_OUTPUT_PATH,
   DYKNOW_CONFIG_FILE_NAME,
+  DyknowOperationError,
   createAuditLogReport,
   createCommitResult,
   createPrResult,
@@ -21,6 +22,14 @@ import {
   getProposal,
   listProposals,
 } from "@dyknow/app";
+import {
+  DYKNOW_JSON_CONTRACTS,
+  type DyknowJsonContract,
+  type DyknowReportIssue,
+  createDyknowReport,
+  createDyknowReportError,
+  createDyknowRepositoryContext,
+} from "@dyknow/core";
 
 const JSON_RPC_VERSION = "2.0";
 const MCP_PROTOCOL_VERSION = "2024-11-05";
@@ -415,6 +424,63 @@ function createTextResult(text: string, structuredContent: unknown) {
   };
 }
 
+function createSuccessReport(
+  contract: DyknowJsonContract,
+  cwd: string,
+  payload: Record<string, unknown>,
+  warnings: readonly DyknowReportIssue[] = [],
+) {
+  return createDyknowReport({
+    contract,
+    repository: createDyknowRepositoryContext(cwd),
+    ok: true,
+    payload,
+    warnings,
+  });
+}
+
+const TOOL_CONTRACTS: Record<string, DyknowJsonContract> = {
+  dyknow_scan: DYKNOW_JSON_CONTRACTS.scan,
+  dyknow_diff: DYKNOW_JSON_CONTRACTS.diff,
+  dyknow_update: DYKNOW_JSON_CONTRACTS.update,
+  dyknow_list_proposals: DYKNOW_JSON_CONTRACTS.listProposals,
+  dyknow_get_proposal: DYKNOW_JSON_CONTRACTS.getProposal,
+  dyknow_review_proposal: DYKNOW_JSON_CONTRACTS.review,
+  dyknow_log: DYKNOW_JSON_CONTRACTS.log,
+  dyknow_status: DYKNOW_JSON_CONTRACTS.status,
+  dyknow_commit: DYKNOW_JSON_CONTRACTS.commit,
+  dyknow_open_pr: DYKNOW_JSON_CONTRACTS.pr,
+};
+
+function createToolErrorResult(
+  contract: DyknowJsonContract,
+  cwd: string,
+  error: unknown,
+) {
+  const message =
+    error instanceof Error ? error.message : "Unknown DyKnow tool error.";
+  const operationError =
+    error instanceof DyknowOperationError ? error : undefined;
+
+  return {
+    content: [{ type: "text" as const, text: message }],
+    isError: true,
+    structuredContent: createDyknowReport({
+      contract,
+      repository: createDyknowRepositoryContext(cwd),
+      ok: false,
+      ...(operationError ? { payload: operationError.payload } : {}),
+      warnings: operationError?.warnings ?? [],
+      errors: [
+        createDyknowReportError(
+          message,
+          operationError?.reportCode ?? "command_failed",
+        ),
+      ],
+    }),
+  };
+}
+
 export function createToolDefinitions(): ToolDefinition[] {
   return TOOL_DEFINITIONS;
 }
@@ -432,14 +498,39 @@ export async function handleToolCall(
       outputPath: asString(args.outputPath, DEFAULT_REPO_MAP_OUTPUT_PATH),
       failOn: asFailOn(args.failOn),
     });
+    const payload = {
+      outputPath: result.outputPath,
+      configPath: asString(args.configPath, DYKNOW_CONFIG_FILE_NAME),
+      filesScanned: result.repoMap.files.length,
+      failOn: result.failOn,
+    };
+    const warnings = result.repoMap.warnings.map((warning) => ({
+      code: warning.code,
+      message: warning.message,
+      ...(warning.path ? { path: warning.path } : {}),
+    }));
+
+    if (result.blockingWarningMessage) {
+      return createToolErrorResult(
+        DYKNOW_JSON_CONTRACTS.scan,
+        context.cwd,
+        new DyknowOperationError(
+          result.blockingWarningMessage,
+          payload,
+          "fail_on_warning",
+          warnings,
+        ),
+      );
+    }
 
     return createTextResult(
       `Scanned ${result.repoMap.files.length} files and wrote ${result.outputPath}.`,
-      {
-        outputPath: result.outputPath,
-        filesScanned: result.repoMap.files.length,
-        warnings: result.repoMap.warnings.length,
-      },
+      createSuccessReport(
+        DYKNOW_JSON_CONTRACTS.scan,
+        context.cwd,
+        payload,
+        warnings,
+      ),
     );
   }
 
@@ -453,12 +544,21 @@ export async function handleToolCall(
 
     return createTextResult(
       `Compared ${result.baseSnapshotPath} and wrote ${result.outputPath}.`,
-      {
-        outputPath: result.outputPath,
-        baseSnapshotPath: result.baseSnapshotPath,
-        summary: result.summary,
-        affectedPages: result.affectedPages.map((page) => page.pageId),
-      },
+      createSuccessReport(
+        DYKNOW_JSON_CONTRACTS.diff,
+        context.cwd,
+        {
+          outputPath: result.outputPath,
+          baseSnapshotPath: result.baseSnapshotPath,
+          summary: result.summary,
+          affectedPages: result.affectedPages.map((page) => page.pageId),
+        },
+        result.addedWarnings.map((warning) => ({
+          code: warning.code,
+          message: warning.message,
+          ...(warning.path ? { path: warning.path } : {}),
+        })),
+      ),
     );
   }
 
@@ -472,7 +572,7 @@ export async function handleToolCall(
 
     return createTextResult(
       `Drafted ${result.summary.draftedProposals} proposals and wrote ${result.outputPath}.`,
-      {
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.update, context.cwd, {
         outputPath: result.outputPath,
         providerId: result.providerId,
         summary: result.summary,
@@ -481,9 +581,11 @@ export async function handleToolCall(
           reviewState: draft.proposal.reviewState,
           risk: draft.proposal.risk,
           confidence: draft.proposal.confidence,
-          draftKind: draft.proposal.draftKind,
+          ...(draft.proposal.draftKind
+            ? { draftKind: draft.proposal.draftKind }
+            : {}),
         })),
-      },
+      }),
     );
   }
 
@@ -496,7 +598,7 @@ export async function handleToolCall(
 
     return createTextResult(
       `Loaded ${result.drafts.length} proposal summaries from ${result.inputPath}.`,
-      {
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.listProposals, context.cwd, {
         inputPath: result.inputPath,
         summary: {
           total: result.batch.drafts.length,
@@ -508,10 +610,12 @@ export async function handleToolCall(
           reviewState: draft.proposal.reviewState,
           risk: draft.proposal.risk,
           confidence: draft.proposal.confidence,
-          draftKind: draft.proposal.draftKind,
+          ...(draft.proposal.draftKind
+            ? { draftKind: draft.proposal.draftKind }
+            : {}),
           sources: draft.proposal.sources,
         })),
-      },
+      }),
     );
   }
 
@@ -530,11 +634,11 @@ export async function handleToolCall(
 
     return createTextResult(
       `Loaded the full proposal for ${result.draft.proposal.pageId}.`,
-      {
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.getProposal, context.cwd, {
         inputPath: result.inputPath,
         affectedPage: result.draft.affectedPage,
         proposal: result.draft.proposal,
-      },
+      }),
     );
   }
 
@@ -569,12 +673,17 @@ export async function handleToolCall(
       pageIds: [pageId],
     });
 
-    return createTextResult(`Applied ${decision} to ${pageId}.`, {
-      outputPath: result.outputPath,
-      decision,
-      updatedProposals: result.updatedProposals,
-      summary: result.summary,
-    });
+    return createTextResult(
+      `Applied ${decision} to ${pageId}.`,
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.review, context.cwd, {
+        outputPath: result.outputPath,
+        decision,
+        updatedProposals: result.updatedProposals,
+        totalProposals: result.totalDrafts,
+        summary: result.summary,
+        targets: [pageId],
+      }),
+    );
   }
 
   if (request.name === "dyknow_log") {
@@ -586,12 +695,20 @@ export async function handleToolCall(
       action: asLogAction(args.action),
     });
 
-    return createTextResult(result.report, {
-      inputPath: result.inputPath,
-      shownEntries: result.shownEntries,
-      totalEntries: result.totalEntries,
-      report: result.report,
-    });
+    return createTextResult(
+      result.report,
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.log, context.cwd, {
+        inputPath: result.inputPath,
+        entries: result.entries.map((reportEntry) => ({
+          ...reportEntry.entry,
+          sourceLabel: reportEntry.source,
+          inputPath: reportEntry.inputPath,
+        })),
+        totalEntries: result.totalEntries,
+        shownEntries: result.shownEntries,
+        filters: result.filters,
+      }),
+    );
   }
 
   if (request.name === "dyknow_status") {
@@ -602,9 +719,13 @@ export async function handleToolCall(
 
     return createTextResult(
       `Generated status report at ${result.outputPath}.`,
-      {
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.status, context.cwd, {
         outputPath: result.outputPath,
-      },
+        repoState: result.repoState,
+        proposalSummary: result.proposalSummary,
+        auditSummary: result.auditSummary,
+        outputRegistered: result.outputRegistered,
+      }),
     );
   }
 
@@ -618,12 +739,14 @@ export async function handleToolCall(
 
     return createTextResult(
       `Created commit ${result.commitHash} from approved proposals.`,
-      {
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.commit, context.cwd, {
         inputPath: result.inputPath,
         commitHash: result.commitHash,
+        effects: result.effects,
         publishedProposals: result.publishedProposals,
         publishedStubProposals: result.publishedStubProposals,
-      },
+        outputPaths: result.outputPaths,
+      }),
     );
   }
 
@@ -641,13 +764,18 @@ export async function handleToolCall(
 
     return createTextResult(
       `Opened PR ${result.url} from branch ${result.branch}.`,
-      {
+      createSuccessReport(DYKNOW_JSON_CONTRACTS.pr, context.cwd, {
         base: result.base,
         branch: result.branch,
         commitHash: result.commitHash,
+        effects: result.effects,
         publishedProposals: result.publishedProposals,
+        publishedStubProposals: result.publishedStubProposals,
         url: result.url,
-      },
+        outputPaths: result.outputPaths,
+        auditEvents: result.auditEvents,
+        publishMode: result.publishMode,
+      }),
     );
   }
 
@@ -717,20 +845,35 @@ export async function handleJsonRpcRequest(
         return createErrorResponse(id, -32602, "Missing tool name.");
       }
 
-      const result = await handleToolCall(
-        {
-          name: toolName,
-          ...((request.params?.arguments &&
-          typeof request.params.arguments === "object"
-            ? {
-                arguments: request.params.arguments as Record<string, unknown>,
-              }
-            : {}) as Partial<ToolCallRequest>),
-        },
-        context,
-      );
+      const contract = TOOL_CONTRACTS[toolName];
+      if (!contract) {
+        return createErrorResponse(id, -32602, `Unknown tool: ${toolName}`);
+      }
 
-      return createSuccessResponse(id, result);
+      try {
+        const result = await handleToolCall(
+          {
+            name: toolName,
+            ...((request.params?.arguments &&
+            typeof request.params.arguments === "object"
+              ? {
+                  arguments: request.params.arguments as Record<
+                    string,
+                    unknown
+                  >,
+                }
+              : {}) as Partial<ToolCallRequest>),
+          },
+          context,
+        );
+
+        return createSuccessResponse(id, result);
+      } catch (error) {
+        return createSuccessResponse(
+          id,
+          createToolErrorResult(contract, context.cwd, error),
+        );
+      }
     }
 
     return createErrorResponse(id, -32601, `Unknown method: ${request.method}`);

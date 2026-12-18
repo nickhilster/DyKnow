@@ -117,6 +117,12 @@ async function checkMcpHandshake(mcpEntry) {
     },
     { jsonrpc: "2.0", method: "notifications/initialized" },
     { jsonrpc: "2.0", id: 2, method: "tools/list" },
+    {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name: "dyknow_scan", arguments: {} },
+    },
   ]) {
     child.stdin.write(`${JSON.stringify(message)}\n`);
   }
@@ -125,16 +131,31 @@ async function checkMcpHandshake(mcpEntry) {
     const deadline = Date.now() + 10_000;
     while (Date.now() < deadline) {
       const completeLines = output.split("\n").slice(0, -1).filter(Boolean);
-      const toolsList = completeLines
-        .map((line) => JSON.parse(line))
-        .find((response) => response.id === 2);
+      const responses = completeLines.map((line) => JSON.parse(line));
+      const toolsList = responses.find((response) => response.id === 2);
+      const scanCall = responses.find((response) => response.id === 3);
 
-      if (toolsList) {
+      if (toolsList && scanCall) {
         const count = toolsList.result?.tools?.length ?? 0;
         if (count !== 10) {
           throw new Error(`Expected 10 MCP tools, received ${count}.`);
         }
-        console.log(`Installed MCP server handshake passed (${count} tools).`);
+        const report = scanCall.result?.structuredContent;
+        if (
+          scanCall.result?.isError ||
+          report?.contract !== "dyknow.scan" ||
+          report.reportVersion !== 1 ||
+          report.ok !== true ||
+          !Array.isArray(report.warnings) ||
+          !Array.isArray(report.errors)
+        ) {
+          throw new Error(
+            "Installed MCP scan did not return the versioned DyKnow scan contract.",
+          );
+        }
+        console.log(
+          `Installed MCP handshake and scan contract passed (${count} tools).`,
+        );
         return;
       }
 
@@ -320,6 +341,20 @@ try {
     const result = runInstalledCli(args);
     console.log(`Installed dyknow ${args[0]} passed: ${result.split("\n")[0]}`);
   }
+
+  const scanReport = JSON.parse(runInstalledCli(["scan", "--json"]));
+  if (
+    scanReport.contract !== "dyknow.scan" ||
+    scanReport.reportVersion !== 1 ||
+    scanReport.ok !== true ||
+    !Array.isArray(scanReport.warnings) ||
+    !Array.isArray(scanReport.errors)
+  ) {
+    throw new Error(
+      "Installed CLI scan did not return the versioned JSON contract.",
+    );
+  }
+  console.log("Installed CLI --json scan contract passed.");
 
   await checkMcpHandshake(mcpEntry);
   console.log("Packaged consumer smoke test passed.");

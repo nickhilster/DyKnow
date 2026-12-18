@@ -50,7 +50,7 @@ MCP protocol compatibility alone is not a verified install or a supported-client
 1. Green dependency-audit gate and repository CI; no weakened audit threshold.
 2. Resolve or verify existing publication-safety behavior, including GitHub issue #6, with regression coverage.
 3. Refresh/review DyKnow's own maintained knowledge through the review workflow; keep drift monitoring read-only.
-4. Stabilize versioned CLI JSON and MCP structured-result contracts.
+4. Stabilize versioned CLI JSON and MCP structured-result contracts (implemented and locally validated by DY-9; selected-host workflow receipts remain part of gates 6–7).
 5. Prove clean package installs with `npm run smoke:packed-install` on Linux/macOS/Windows and safe `dyknow connect` behavior for the selected hosts.
 6. Verify each selected connector independently, including upgrade/failure behavior and a dated receipt.
 7. Run final dogfood across disposable representative repositories and every declared supported host. Report labeled drift metrics and limitations.
@@ -66,6 +66,7 @@ MCP protocol compatibility alone is not a verified install or a supported-client
 
 - [README](../README.md) — current setup and behavior.
 - [IDE Protocol](../IDE-PROTOCOL.md) — file/CLI/MCP/HTML integration contract.
+- [DyKnow JSON Contracts](json-contracts.md) — Local v1 CLI/MCP report payloads and mutation effects.
 - [MCP Server Plan](mcp-server-plan.md) — shared app layer and current stdio tool set.
 - [Roadmap](roadmap.md) — phase context and dogfood quality bar.
 - [Implementation Roadmap](implementation-roadmap.md) — project-wide tasks.
