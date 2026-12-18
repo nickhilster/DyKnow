@@ -1,8 +1,9 @@
 name: DyKnow drift check
 
-# Surfaces stale knowledge and unreviewed proposals. This workflow is
-# read-only: it never approves, commits, or publishes knowledge. A human
-# review remains the only approval path.
+# Surfaces stale knowledge, source warnings, and unreviewed page drift. The
+# diff command performs a fresh scan against the last approved repo-map without
+# replacing that baseline. It writes only the generated diff artifact in the
+# runner; it never approves or edits maintained pages, commits, or publishes.
 
 on:
   schedule:
@@ -32,8 +33,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Scan and diff sources against the approved map
+        run: node packages/cli/dist/bin.js diff
+
       - name: Report monitor status
         run: node packages/cli/dist/bin.js monitor status
 
-      - name: Fail on stale or unreviewed knowledge
+      - name: Fail on stale, drifted, or unreviewed knowledge
         run: node packages/cli/dist/bin.js monitor health

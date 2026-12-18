@@ -186,11 +186,6 @@
           "type": "integer",
           "minimum": 1,
           "default": 12
-        },
-        "criticalThresholdHours": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 36
         }
       }
     }

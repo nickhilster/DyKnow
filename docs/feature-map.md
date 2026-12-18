@@ -11,6 +11,7 @@ sources:
   - ../packages/cli/src/diff.ts
   - ../packages/cli/src/index.ts
   - ../packages/cli/src/log.ts
+  - ../packages/cli/src/monitor.ts
   - ../packages/cli/src/review.ts
   - ../packages/cli/src/scan.ts
   - ../packages/cli/src/status.ts
@@ -20,10 +21,12 @@ sources:
   - ../packages/app/src/pr-service.ts
   - ../packages/mcp-server/src/server.ts
   - ../packages/core/src/repo-diff.ts
+  - ../packages/core/src/monitor.ts
   - ../packages/core/src/update-runner.ts
+  - ../.github/workflows/dyknow-drift-check.yml
   - dyknow/.state/repo-map.json
   - release-scope.md
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-17
 confidence: high
 ---
 
@@ -60,6 +63,8 @@ Slack/Teams/Discord must be scoped to specific channels (e.g., `product-updates`
 
 ## DyKnow Local
 
+For Local 0.1, Hermes Agent and Codex are first-party targets; ChatGPT web is unsupported, Claude Code is compatibility-only, and other MCP clients remain unverified until they have a dated real-client receipt. See [Release Scope](release-scope.md).
+
 ### Forms
 
 **Currently implemented:** repo-native CLI and stdio MCP server. **Not implemented as part of Local 0.1:** VS Code extension (deprecated), GitHub Action, GitLab/Bitbucket pipeline, desktop app, or self-hosted service. See [Release Scope](release-scope.md) for connector gates.
@@ -85,6 +90,9 @@ READMEs, `docs/` folders, source route files, API schemas, OpenAPI specs, packag
 | `dyknow status` | Implemented | Generate `dyknow-progress-status.html` from live git metadata plus the current repo diff, update proposal, and audit artifacts. |
 | `dyknow commit` | Implemented (first slice) | Apply `Approved` proposals from `docs/dyknow/.state/update-proposals.json`, update the affected output files, mark those proposals `Published`, append publish audit entries to `docs/dyknow/.state/audit-log.jsonl`, and create one git commit. It currently refuses unrelated worktree changes and requires `--allow-high-risk` before publishing approved high-risk proposals. |
 | `dyknow pr` | Implemented (first slice) | Starting from the base branch, create a review branch, apply `Approved` proposals, carry a `publish:pr-prepared` audit entry in that committed local flow before the external PR-open call, push to `origin`, open a GitHub pull request with a page/risk/source summary table, and append a confirmed `publish:pr-opened` event to the git-local runtime audit file on success. It also requires `--allow-high-risk` before publishing approved high-risk proposals. |
+| `dyknow monitor status`, `health` | Implemented | Read the latest diff, audit, and proposal artifacts; report staleness and pending drift. `health` exits non-zero for stale scans, unreviewed proposals, affected pages, or new source warnings. |
+| `dyknow monitor config` | Implemented | Print the effective monitoring thresholds and defaults. |
+| `dyknow monitor alert` | Implemented | Print a JSON health alert locally; with `--webhook-url`, POST the alert payload to the supplied endpoint. |
 | `dyknow sync` | Planned | (Optional) push approved outputs to Cloud, CMS, Notion, Confluence. |
 
 Full workflow detail: [Setup Guide](setup-guide.md).
@@ -104,16 +112,9 @@ Full workflow detail: [Setup Guide](setup-guide.md).
 | `dyknow_commit` | Implemented | Apply approved proposals and create one guarded git commit through the same shared publish path used by the CLI. |
 | `dyknow_open_pr` | Implemented | Create a review branch, apply approved proposals, push it, and open a GitHub PR through the same guarded publish path used by the CLI. |
 
-### VS Code extension surfaces
+### Legacy VS Code extension (deprecated; outside Local 0.1)
 
-The extension now also has focused automated verification for CLI command wiring and publish-flow helper construction, in addition to the existing acceptance artifacts and manual walkthrough evidence.
-
-- **DyKnow Map** — how DyKnow understands the project (areas, routes, features, APIs, docs, agent files).
-- **Changed Knowledge** — what changed since the last scan.
-- **Stale Pages** — pages likely needing updates.
-- **Suggested Updates** — proposed diffs with source evidence.
-- **Source Evidence** — files, commits, issues, or docs that justify each update.
-- **Agent Context** — maintained AGENTS.md, CLAUDE.md, GEMINI.md, product-context.md, architecture.md, feature-map.md.
+The repository retains the extension package for reference, but it is deprecated and is not a supported Local 0.1 surface. Use the CLI or stdio MCP workflow; do not treat legacy extension views or tests as connector qualification.
 
 ## Output types
 

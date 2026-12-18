@@ -162,6 +162,7 @@ describe("dyknow scan", () => {
         {
           name: "fixture",
           dependencies: {
+            "@dyknow/cloud-shared": "file:../cloud-shared",
             "@dyknow/core": "file:../core",
             zod: "github:colinhacks/zod",
             "left-pad": "latest",
@@ -210,7 +211,7 @@ describe("dyknow scan", () => {
           llmProvider: "local",
           publishTargets: [],
           dependencyPolicy: {
-            allow: ["@dyknow/core", "zod"],
+            allow: ["@dyknow/cloud-shared", "@dyknow/core", "zod"],
             deny: ["left-pad"],
           },
         },
@@ -253,6 +254,14 @@ describe("dyknow scan", () => {
       repoMap.warnings.some(
         (warning) =>
           warning.code === "dependency-policy" &&
+          warning.message.includes("@dyknow/cloud-shared") &&
+          warning.message.includes("file:../cloud-shared"),
+      ),
+    ).toBe(false);
+    expect(
+      repoMap.warnings.some(
+        (warning) =>
+          warning.code === "dependency-policy" &&
           warning.message.includes("@dyknow/core") &&
           warning.message.includes("file:../core"),
       ),
@@ -279,6 +288,34 @@ describe("dyknow scan", () => {
           warning.path === "packages/app/src/secrets.ts",
       ),
     ).toBe(true);
+  });
+
+  it("explicitly allows the private cloud-shared workspace dependency", async () => {
+    const config = JSON.parse(
+      await readFile(
+        new URL("../../../dyknow.config.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const appManifest = JSON.parse(
+      await readFile(
+        new URL("../../../packages/app/package.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const cloudSharedManifest = JSON.parse(
+      await readFile(
+        new URL("../../../packages/cloud-shared/package.json", import.meta.url),
+        "utf8",
+      ),
+    );
+
+    expect(appManifest.private).toBe(true);
+    expect(appManifest.dependencies["@dyknow/cloud-shared"]).toBe(
+      "file:../cloud-shared",
+    );
+    expect(cloudSharedManifest.private).toBe(true);
+    expect(config.dependencyPolicy.allow).toContain("@dyknow/cloud-shared");
   });
 
   it("can fail on package manifest parse errors when configured", async () => {

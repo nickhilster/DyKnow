@@ -5,10 +5,15 @@ audience: mixed
 sources:
   - sources/dyknow_local_whitepaper.md (sections 5, 11, 12)
   - ../.github/workflows/ci.yml
+  - ../dyknow.config.json
+  - ../packages/app/package.json
+  - ../packages/cloud-shared/package.json
+  - ../packages/core/package.json
+  - package-distribution.md
   - ../packages/cli/src/scan.ts
   - ../packages/cli/src/security.ts
   - ../packages/core/src/config.ts
-last_reviewed: 2026-05-23
+last_reviewed: 2026-12-17
 confidence: high
 ---
 
@@ -152,7 +157,8 @@ This repo now treats selected scanner findings as release blockers in CI:
 - `.github/workflows/ci.yml` runs `node packages/cli/dist/bin.js scan --fail-on dependency-policy --fail-on parse-error --fail-on secret-pattern`
 - The scan still writes `docs/dyknow/.state/repo-map.json` for inspection
 - A matching warning now produces a non-zero exit code, which fails the workflow before merge
-- The checked-in config explicitly approves `@dyknow/core` as the one intended local `file:` workspace dependency in this repo
+- The checked-in config explicitly approves `@dyknow/core` and `@dyknow/cloud-shared` for their local `file:` workspace references. The latter is used by the private `packages/app` workspace and the shared package is private as well.
+- The `dependency-policy` failure gate remains enabled in CI; this package-specific allowlist does not suppress warnings for other unapproved dependencies.
 - The checked-in config also seeds `dependencyPolicy.deny` with `left-pad` as a starter banned-package entry that the team can expand
 
 ## External command contract

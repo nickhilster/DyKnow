@@ -13,6 +13,7 @@ sources:
   - ../packages/cli/src/diff.ts
   - ../packages/cli/src/index.ts
   - ../packages/cli/src/log.ts
+  - ../packages/cli/src/monitor.ts
   - ../packages/cli/src/review.ts
   - ../packages/cli/src/scan.ts
   - ../packages/cli/src/security.ts
@@ -22,18 +23,22 @@ sources:
   - ../packages/app/src/commit-service.ts
   - ../packages/app/src/cloud-sync-service.ts
   - ../packages/app/src/pr-service.ts
+  - ../packages/app/package.json
+  - ../packages/cloud-shared/package.json
   - ../packages/core/src/repo-diff.ts
   - ../packages/core/src/config.ts
+  - ../packages/core/src/monitor.ts
   - ../packages/core/src/update-runner.ts
+  - ../.github/workflows/dyknow-drift-check.yml
   - dyknow/.state/repo-map.json
   - release-scope.md
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-17
 confidence: medium
 ---
 
 ## Summary
 
-This page describes the DyKnow Local CLI workflow. `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow commit`, and `dyknow pr` are implemented in this repo, while richer downstream publishing flows remain planned. The Cloud prototype bridge is available only in the source-only developer binary (`packages/cli/dist/dev-bin.js`) and is excluded from the public Local package.
+This page describes the DyKnow Local CLI workflow. `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow monitor`, `dyknow commit`, and `dyknow pr` are implemented in this repo, while richer downstream publishing flows remain planned. The Cloud prototype bridge is available only in the source-only developer binary (`packages/cli/dist/dev-bin.js`) and is excluded from the public Local package.
 
 ## Prerequisites
 
@@ -179,9 +184,12 @@ This still writes the repo map, but it returns a non-zero exit code if any match
 - `dependencyPolicy.deny` always raises a dependency-policy warning when that package appears, even with a normal semver version
 - the current CI workflow in this repo uses `--fail-on dependency-policy --fail-on parse-error --fail-on secret-pattern` after `npm run build`
 
-This repo's checked-in config uses that allowlist for one concrete reason:
+This repo's checked-in config explicitly approves two local workspace packages:
 
-- `@dyknow/core` is explicitly approved because `packages/cli/package.json` depends on the local workspace package via `file:../core`
+- `@dyknow/core` is approved because `packages/cli/package.json` depends on it via `file:../core`.
+- `@dyknow/cloud-shared` is approved because the private `packages/app/package.json` depends on it via `file:../cloud-shared`; both the app and shared package are private workspace packages.
+
+The package-specific exceptions do not weaken the CI failure gate: unapproved dependency-policy warnings still fail the scan. The packaged-install smoke is a separate release check and does not replace the source warning gate.
 
 It also ships one starter deny entry:
 
@@ -433,19 +441,26 @@ dyknow monitor config
 dyknow monitor alert [--webhook-url <url>]
 ```
 
-`status` prints a JSON health report from the audit log and update-proposal
-artifact. `health` exits non-zero when knowledge is stale or proposals are
-unreviewed, so CI can surface drift. Optional thresholds live under
-`monitoring` in `dyknow.config.json` (`stalenessThresholdHours`,
-`warningThresholdHours`, `criticalThresholdHours`).
+`dyknow diff` performs a fresh scan against the saved repo-map and writes the
+diff without replacing that baseline. The drift-check workflow runs `diff`
+before `monitor status` and `monitor health`.
 
-Monitoring is read-only. It never approves, commits, or publishes knowledge;
-a human review remains the only approval path. The included drift-check
-workflow follows the same rule.
+`status` prints JSON from the latest diff, audit log, and proposal artifact.
+`health` exits non-zero when the scan is stale, proposals remain unreviewed,
+pages are affected, or the diff contains new source warnings. It reports
+`critical` when the scan exceeds `stalenessThresholdHours`; it reports
+`warning` when it exceeds `warningThresholdHours` or there is pending drift.
+These thresholds live under `monitoring` in `dyknow.config.json` and default to
+24 hours for staleness and 12 hours for warning.
+
+`status`, `health`, and `config` are read-only: they do not approve proposals,
+edit pages, commit, or publish. `alert` prints a JSON alert locally; when
+`--webhook-url` is supplied, it sends that health payload by HTTP POST. The
+scheduled drift-check workflow does not call `alert`.
 
 ## Cross-references
 
-- [Feature Map](feature-map.md) — full command list and VS Code surfaces.
+- [Feature Map](feature-map.md) — full command list and legacy editor status.
 - [Architecture](architecture.md) — what each component does internally.
 - [Trust and Security](trust-and-security.md) — what DyKnow refuses to read or publish.
 

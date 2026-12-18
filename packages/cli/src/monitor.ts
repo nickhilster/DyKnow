@@ -1,7 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { generateHealthReport, parseDyknowConfig } from "@dyknow/core";
+import {
+  DEFAULT_REPO_DIFF_OUTPUT_PATH,
+  generateHealthReport,
+  parseDyknowConfig,
+} from "@dyknow/core";
 
 export type MonitorOptions = {
   subcommand?: "status" | "health" | "alert" | "config";
@@ -11,7 +15,6 @@ export type MonitorOptions = {
 const DEFAULTS = {
   stalenessThresholdHours: 24,
   warningThresholdHours: 12,
-  criticalThresholdHours: 36,
 };
 
 export function parseMonitorOptions(args: readonly string[]): MonitorOptions {
@@ -55,6 +58,7 @@ async function report(cwd: string) {
   const monitoring = await monitoringConfig(cwd);
   return generateHealthReport({
     auditLogPath: resolve(cwd, "docs/dyknow/.state/audit-log.jsonl"),
+    repoDiffPath: resolve(cwd, DEFAULT_REPO_DIFF_OUTPUT_PATH),
     proposalsPath: resolve(cwd, "docs/dyknow/.state/update-proposals.json"),
     stalenessThresholdHours: monitoring.stalenessThresholdHours,
     warningThresholdHours: monitoring.warningThresholdHours,
@@ -68,7 +72,7 @@ export async function handleMonitorStatus(cwd: string) {
 export async function handleMonitorHealth(cwd: string) {
   const health = await report(cwd);
   return {
-    output: `DyKnow system is ${health.isHealthy ? "healthy" : "unhealthy"} (${health.warningLevel}); ${health.unreviewedProposalCount} unreviewed proposal(s)`,
+    output: `DyKnow system is ${health.isHealthy ? "healthy" : "unhealthy"} (${health.warningLevel}); ${health.unreviewedProposalCount} unreviewed proposal(s), ${health.affectedPageCount} drifted page(s), ${health.addedWarningCount} new source warning(s)`,
     code: health.isHealthy ? 0 : 1,
   };
 }

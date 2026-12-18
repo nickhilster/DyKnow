@@ -4,7 +4,7 @@
     {
       "path": ".github/agents/dyknow-docs-maintainer.agent.md",
       "kind": "markdown",
-      "size": 1273,
+      "size": 1250,
       "lineCount": 24,
       "signals": [
         "documentation",
@@ -21,7 +21,7 @@
     {
       "path": ".github/agents/dyknow-local-builder.agent.md",
       "kind": "markdown",
-      "size": 1233,
+      "size": 1210,
       "lineCount": 24,
       "signals": [
         "documentation",
@@ -38,7 +38,7 @@
     {
       "path": ".github/instructions/docs-wiki.instructions.md",
       "kind": "markdown",
-      "size": 1421,
+      "size": 1401,
       "lineCount": 21,
       "signals": [
         "documentation",
@@ -54,7 +54,7 @@
     {
       "path": ".github/instructions/phase0-build.instructions.md",
       "kind": "markdown",
-      "size": 1315,
+      "size": 1302,
       "lineCount": 14,
       "signals": [
         "documentation",
@@ -70,7 +70,7 @@
     {
       "path": ".github/instructions/raw-sources.instructions.md",
       "kind": "markdown",
-      "size": 882,
+      "size": 870,
       "lineCount": 13,
       "signals": [
         "documentation",
@@ -86,7 +86,7 @@
     {
       "path": ".github/instructions/trust-boundaries.instructions.md",
       "kind": "markdown",
-      "size": 1188,
+      "size": 1175,
       "lineCount": 14,
       "signals": [
         "documentation",
@@ -102,7 +102,7 @@
     {
       "path": ".github/skills/dyknow-build-slice/SKILL.md",
       "kind": "markdown",
-      "size": 1618,
+      "size": 1581,
       "lineCount": 38,
       "signals": [
         "documentation",
@@ -121,7 +121,7 @@
     {
       "path": ".github/skills/dyknow-page-maintenance/SKILL.md",
       "kind": "markdown",
-      "size": 1435,
+      "size": 1405,
       "lineCount": 31,
       "signals": [
         "documentation",
@@ -140,8 +140,8 @@
     {
       "path": ".github/workflows/ci.yml",
       "kind": "yaml",
-      "size": 0,
-      "lineCount": 0,
+      "size": 2171,
+      "lineCount": 97,
       "signals": [
         "openapi",
         "config"
@@ -149,13 +149,38 @@
       "dependencies": [],
       "routes": [],
       "headings": [],
-      "topLevelKeys": []
+      "topLevelKeys": [
+        "concurrency",
+        "jobs",
+        "name",
+        "on",
+        "permissions"
+      ]
+    },
+    {
+      "path": ".github/workflows/dyknow-drift-check.yml",
+      "kind": "yaml",
+      "size": 1143,
+      "lineCount": 44,
+      "signals": [
+        "openapi",
+        "config"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": [
+        "jobs",
+        "name",
+        "on",
+        "permissions"
+      ]
     },
     {
       "path": "AGENTS.md",
       "kind": "markdown",
-      "size": 14419,
-      "lineCount": 166,
+      "size": 18455,
+      "lineCount": 188,
       "signals": [
         "documentation",
         "agent-context"
@@ -164,8 +189,8 @@
       "routes": [],
       "headings": [
         "Summary",
-        "External hubs",
-        "Project purpose",
+        "Release scope and qualification",
+        "Product purpose",
         "Architecture overview (current)",
         "Development commands",
         "Coding standards",
@@ -179,8 +204,8 @@
     {
       "path": "CHANGELOG.md",
       "kind": "markdown",
-      "size": 6624,
-      "lineCount": 71,
+      "size": 9478,
+      "lineCount": 104,
       "signals": [
         "documentation"
       ],
@@ -191,6 +216,11 @@
         "[Unreleased]",
         "Added",
         "Changed",
+        "Notes",
+        "[0.1.0] — 2026-12-08 — Protocol + bootstrap",
+        "Added",
+        "Changed",
+        "Removed",
         "2026-05-23 — Documentation bootstrap",
         "Added",
         "Notes"
@@ -200,7 +230,7 @@
     {
       "path": "CLAUDE.md",
       "kind": "markdown",
-      "size": 4418,
+      "size": 4784,
       "lineCount": 104,
       "signals": [
         "documentation",
@@ -226,8 +256,8 @@
     {
       "path": "CONTRIBUTING.md",
       "kind": "markdown",
-      "size": 6459,
-      "lineCount": 179,
+      "size": 6788,
+      "lineCount": 184,
       "signals": [
         "documentation"
       ],
@@ -249,6 +279,7 @@
         "Breaking changes",
         "CI enforcement",
         "Pull request expectations",
+        "Security reporting",
         "Running the lint checklist",
         "Code contributions",
         "Questions"
@@ -256,10 +287,46 @@
       "topLevelKeys": []
     },
     {
+      "path": "IDE-PROTOCOL.md",
+      "kind": "markdown",
+      "size": 32354,
+      "lineCount": 275,
+      "signals": [
+        "documentation"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [
+        "IDE Protocol — DyKnow + TrackerBuddy",
+        "1. Files are the protocol",
+        "DyKnow — authoritative artifacts",
+        "TrackerBuddy — authoritative artifacts",
+        "Shared guarantees",
+        "2. CLI = versioned JSON contracts",
+        "Contract model",
+        "Audit result — DyKnow CLI",
+        "Audit result — TrackerBuddy CLI",
+        "Required fixes (CLI layer)",
+        "3. MCP = the agent surface",
+        "DyKnow — shipped surface (reference)",
+        "TrackerBuddy — proposed surface",
+        "4. HTML = the visual surface",
+        "DyKnow: `dyknow-progress-status.html`",
+        "TrackerBuddy: `.tracker/board.html`",
+        "Contract for previews",
+        "5. Editor hookup rules",
+        "What is allowed",
+        "What is not allowed",
+        "Zed reference verification (to run after protocol approval)",
+        "6. Gap list — stop here, await review"
+      ],
+      "topLevelKeys": []
+    },
+    {
       "path": "README.md",
       "kind": "markdown",
-      "size": 9946,
-      "lineCount": 89,
+      "size": 21314,
+      "lineCount": 242,
       "signals": [
         "documentation"
       ],
@@ -267,18 +334,31 @@
       "routes": [],
       "headings": [
         "DyKnow",
+        "Status",
+        "Quick start",
+        "Prerequisites",
+        "1. Install from source",
+        "2. Use the CLI in your repository",
+        "3. Connect an MCP client",
+        "Cloud prototype (local-only; not part of Local 0.1)",
+        "Terminal 1: API on http://127.0.0.1:4180",
+        "Terminal 2: web UI through Vite, which proxies /api to the API",
+        "Development",
         "Repo layout",
         "How this documentation works",
         "Code bootstrap",
-        "Quick starts"
+        "Learn more",
+        "Command reference",
+        "Community",
+        "License"
       ],
       "topLevelKeys": []
     },
     {
       "path": "biome.json",
       "kind": "json",
-      "size": 334,
-      "lineCount": 17,
+      "size": 386,
+      "lineCount": 22,
       "signals": [
         "config"
       ],
@@ -293,10 +373,10 @@
       ]
     },
     {
-      "path": "docs/architecture.md",
+      "path": "docs/mcp-server-plan.md",
       "kind": "markdown",
-      "size": 3681,
-      "lineCount": 73,
+      "size": 16007,
+      "lineCount": 618,
       "signals": [
         "documentation"
       ],
@@ -304,268 +384,46 @@
       "routes": [],
       "headings": [
         "Summary",
-        "DyKnow Cloud — components",
-        "DyKnow Local — components",
-        "Shared engine",
-        "Trust-relevant boundaries",
+        "Why this pivot fits the current codebase",
+        "Product position after the pivot",
+        "Package plan",
+        "Current packages",
+        "Added package",
+        "Implemented intermediate extraction",
+        "Extraction boundary",
+        "Keep in `packages/core`",
+        "Move into the application layer",
+        "Keep in `packages/cli`",
+        "Keep in `packages/vscode-extension`",
+        "First implementation order",
+        "Slice 1 — extraction without behavior change",
+        "Slice 2 — read-oriented MCP server",
+        "Slice 3 — mutation MCP tools",
+        "Current MCP tool set",
+        "`dyknow_scan`",
+        "`dyknow_diff`",
+        "`dyknow_update`",
+        "`dyknow_list_proposals`",
+        "`dyknow_get_proposal`",
+        "`dyknow_review_proposal`",
+        "`dyknow_log`",
+        "`dyknow_status`",
+        "`dyknow_commit`",
+        "`dyknow_open_pr`",
+        "Tool design rules",
+        "Acceptance criteria for the MCP pivot",
+        "What shipped",
+        "Recommended next slice",
         "Cross-references",
         "Open questions"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/feature-map.md",
-      "kind": "markdown",
-      "size": 8415,
-      "lineCount": 121,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Summary",
-        "DyKnow Cloud",
-        "Source connectors",
-        "Cloud workflow",
-        "DyKnow Local",
-        "Forms",
-        "What it scans (when permitted)",
-        "What it ignores by default",
-        "Local CLI commands",
-        "VS Code extension surfaces",
-        "Output types",
-        "Public-facing",
-        "Internal",
-        "Developer",
-        "Machine-readable",
-        "Cross-references",
-        "Open questions"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/glossary.md",
-      "kind": "markdown",
-      "size": 3998,
-      "lineCount": 96,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Summary",
-        "Core terms",
-        "Wiki-internal terms",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/handoff-phase2-vscode.md",
-      "kind": "markdown",
-      "size": 17402,
-      "lineCount": 472,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Summary",
-        "Repository layout",
-        "Branch",
-        "Build",
-        "From repo root",
-        "Extension only",
-        "Tests (core + cli only — extension has no unit tests yet)",
-        "What is already done",
-        "What is NOT done — remaining Phase 2 tasks",
-        "Task 1 — Diff viewer for proposed content",
-        "Task 2 — Source evidence webview panel",
-        "Task 3 — Settings UI for config overrides",
-        "Task 4 — Marketplace publish prep",
-        "Task 5 — Update implementation-roadmap.md",
-        "Key data shapes (copy-paste safe for type declarations)",
-        "`repo-diff.json` (read by ChangedKnowledgeProvider)",
-        "`update-proposals.json` (read by SuggestedUpdatesProvider)",
-        "CLI command reference (for `runCli` calls)",
-        "Commit message format",
-        "Coding standards",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/handoff-phase3-codex.md",
-      "kind": "markdown",
-      "size": 6223,
-      "lineCount": 108,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Current state",
-        "What is already done",
-        "Recommended next moves",
-        "Suggested execution approach",
-        "Current operator defaults",
-        "Known constraints",
-        "Remaining open items for the next operator",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/handoff-phase3-demo.md",
-      "kind": "markdown",
-      "size": 4838,
-      "lineCount": 91,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Immediate next artifacts",
-        "Current direction",
-        "Scope for the next slice",
-        "Deliverables",
-        "Acceptance criteria",
-        "Open questions",
-        "Next execution details",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/implementation-roadmap.md",
-      "kind": "markdown",
-      "size": 14156,
-      "lineCount": 324,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Summary",
-        "Phase 0 — Foundations (cross-cutting)",
-        "Shared engine contracts",
-        "Repo & tooling",
-        "Output templates",
-        "Phase 1 — DyKnow Local CLI (MVP 1)",
-        "Config system",
-        "Scanner",
-        "Snapshot & change detection",
-        "LLM runner",
-        "Drafting engine",
-        "Review flow",
-        "Commit / PR",
-        "Audit",
-        "Initial maintained pages",
-        "Dogfood",
-        "Quality bar before exiting Phase 1",
-        "Phase 2 — VS Code extension (MVP 2)",
-        "Scaffolding",
-        "Sidebar views",
-        "Actions",
-        "Polish",
-        "Quality bar",
-        "Phase 3 — Public demo",
-        "Demo repo",
-        "Recorded walkthrough",
-        "Assets",
-        "Phase 4 — DyKnow Cloud Lite",
-        "Backend foundation",
-        "Connector framework",
-        "Initial connectors",
-        "Monitoring & drafting",
-        "DyKnow Hub",
-        "Publishing layer",
-        "Audit & governance",
-        "Billing & ops",
-        "Dogfood",
-        "Quality bar",
-        "Phase 5 — Commercial pilots",
-        "Pilot offer",
-        "Onboarding playbook",
-        "Sales collateral",
-        "Customer success",
-        "Quality bar before exiting Phase 5",
-        "Cross-references",
-        "Open questions"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/index.md",
-      "kind": "markdown",
-      "size": 2812,
-      "lineCount": 46,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Documentation Index",
-        "Product",
-        "Technical",
-        "Trust and governance",
-        "Reference",
-        "Agent handoffs",
-        "Wiki operations"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/lint.md",
-      "kind": "markdown",
-      "size": 4638,
-      "lineCount": 82,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Summary",
-        "A. Structural checks",
-        "B. Freshness checks",
-        "C. Consistency checks",
-        "D. Source backing",
-        "E. Cross-reference health",
-        "F. Sensitive content",
-        "G. Log hygiene",
-        "How to run a lint pass",
-        "Open questions"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/log.md",
-      "kind": "markdown",
-      "size": 43133,
-      "lineCount": 311,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Wiki Log"
       ],
       "topLevelKeys": []
     },
     {
       "path": "docs/messaging.md",
       "kind": "markdown",
-      "size": 3124,
-      "lineCount": 83,
+      "size": 3654,
+      "lineCount": 85,
       "signals": [
         "documentation"
       ],
@@ -575,8 +433,8 @@
         "Summary",
         "One-liners",
         "Audience pitches",
-        "DyKnow Cloud",
-        "DyKnow Local",
+        "DyKnow Local (current product)",
+        "DyKnow Cloud (future direction; not shipped)",
         "Developer-first wedge",
         "Executive wedge",
         "Differentiation",
@@ -588,125 +446,29 @@
       "topLevelKeys": []
     },
     {
-      "path": "docs/phase3-demo-baseline-plan.md",
+      "path": "docs/package-distribution.md",
       "kind": "markdown",
-      "size": 4008,
-      "lineCount": 89,
+      "size": 6373,
+      "lineCount": 64,
       "signals": [
         "documentation"
       ],
       "dependencies": [],
       "routes": [],
       "headings": [
-        "Proposed bootstrap commands",
-        "Proposed baseline file set",
-        "Proposed stale baseline story",
-        "Proposed verification steps",
-        "Open questions",
-        "Cross-references"
+        "Status",
+        "Artifact model",
+        "Dependency-audit decision",
+        "Registry and publication gates",
+        "Verification record"
       ],
       "topLevelKeys": []
     },
     {
-      "path": "docs/phase3-demo-change-script.md",
+      "path": "docs/release-scope.md",
       "kind": "markdown",
-      "size": 4678,
-      "lineCount": 125,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Change set overview",
-        "Proposed source changes",
-        "1. Add a visible feature",
-        "2. Rename one route",
-        "3. Update one setup detail",
-        "Files expected to start stale",
-        "Walkthrough checkpoints",
-        "Recommended review path",
-        "Open questions",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/phase3-demo-checklist.md",
-      "kind": "markdown",
-      "size": 5567,
-      "lineCount": 98,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Execution status (2026-05-25)",
-        "Issue checklist",
-        "Open questions",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/phase3-demo-recording-runbook.md",
-      "kind": "markdown",
-      "size": 8698,
-      "lineCount": 219,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Decisions locked for first public cut",
-        "Recording goal",
-        "Recommended narrative order",
-        "Pre-recording checklist",
-        "CLI runbook",
-        "1. Show the stale state",
-        "2. Verify DyKnow config (or initialize only if missing)",
-        "3. Scan the repo",
-        "4. Detect changes",
-        "5. Draft updates",
-        "6. Review proposals",
-        "7. Show resulting artifacts",
-        "Expected capture artifacts",
-        "Suggested file for recording notes",
-        "VS Code follow-up",
-        "Remaining open items",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/phase3-demo-repo-selection.md",
-      "kind": "markdown",
-      "size": 4483,
-      "lineCount": 89,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Decision",
-        "Why this direction",
-        "Baseline plan",
-        "Stale starting files",
-        "Planned staged changes",
-        "Implications for the walkthrough",
-        "Open questions",
-        "Cross-references"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/product-overview.md",
-      "kind": "markdown",
-      "size": 4311,
-      "lineCount": 62,
+      "size": 6302,
+      "lineCount": 72,
       "signals": [
         "documentation"
       ],
@@ -714,46 +476,20 @@
       "routes": [],
       "headings": [
         "Summary",
-        "The problem",
-        "The concept: Dynamic Knowledge Pages",
-        "The two surfaces",
-        "DyKnow Cloud",
-        "DyKnow Local",
-        "Who DyKnow is for",
-        "Why now",
-        "Cross-references",
-        "Open questions"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/roadmap.md",
-      "kind": "markdown",
-      "size": 3305,
-      "lineCount": 120,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Summary",
-        "Phase 1 — Internal prototype (DyKnow Local CLI)",
-        "Phase 2 — VS Code extension prototype",
-        "Phase 3 — Public demo",
-        "Phase 4 — DyKnow Cloud Lite",
-        "Phase 5 — Commercial pilots",
-        "Risks and mitigations",
-        "Cross-references",
-        "Open questions"
+        "Included in the initial release scope",
+        "Host verification tiers",
+        "Explicitly out of scope for Local 0.1",
+        "Release gates",
+        "Open decisions and constraints",
+        "Cross-references"
       ],
       "topLevelKeys": []
     },
     {
       "path": "docs/setup-guide.md",
       "kind": "markdown",
-      "size": 17074,
-      "lineCount": 413,
+      "size": 20673,
+      "lineCount": 471,
       "signals": [
         "documentation"
       ],
@@ -763,6 +499,7 @@
         "Summary",
         "Prerequisites",
         "Step 1 — Initialize",
+        "Cloud control plane settings",
         "Optional external analysis",
         "Example config",
         "Step 2 — Scan",
@@ -771,28 +508,13 @@
         "Step 5 — Review",
         "Step 6 — Inspect the audit trail",
         "Step 7 — Generate a status report",
+        "Linux/macOS — outside the repository (portable temp directory)",
+        "Windows — outside the repository",
+        "Custom in-repo path (still inside the worktree)",
         "Step 8 — Commit or publish",
+        "Step 9 — Monitor staleness and unreviewed drift",
         "Cross-references",
         "Open questions"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "docs/sources/README.md",
-      "kind": "markdown",
-      "size": 1301,
-      "lineCount": 36,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "Raw Sources",
-        "Current sources",
-        "External project hubs",
-        "How to add a source",
-        "Source authority hierarchy"
       ],
       "topLevelKeys": []
     },
@@ -919,8 +641,8 @@
     {
       "path": "docs/trust-and-security.md",
       "kind": "markdown",
-      "size": 6120,
-      "lineCount": 169,
+      "size": 7195,
+      "lineCount": 187,
       "signals": [
         "documentation"
       ],
@@ -933,6 +655,7 @@
         "Human-in-the-loop governance",
         "Review states",
         "Per-update metadata",
+        "Who the audit log names",
         "High-risk content",
         "Sensitive content detection",
         "Repo-local guardrails",
@@ -945,10 +668,78 @@
       "topLevelKeys": []
     },
     {
+      "path": "dyknow.config.json",
+      "kind": "json",
+      "size": 7115,
+      "lineCount": 241,
+      "signals": [
+        "config"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": [
+        "$schema",
+        "allowedSources",
+        "approvalRequired",
+        "dependencyPolicy",
+        "ignoredSources",
+        "llmProvider",
+        "mode",
+        "pages",
+        "projectName",
+        "publishTargets"
+      ]
+    },
+    {
+      "path": "dyknow.config.schema.json",
+      "kind": "json",
+      "size": 6131,
+      "lineCount": 254,
+      "signals": [
+        "config"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": [
+        "$comment",
+        "$schema",
+        "additionalProperties",
+        "allOf",
+        "description",
+        "examples",
+        "properties",
+        "required",
+        "title",
+        "type"
+      ]
+    },
+    {
+      "path": "package-lock.json",
+      "kind": "json",
+      "size": 118571,
+      "lineCount": 3549,
+      "signals": [
+        "package-manifest",
+        "config"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": [
+        "lockfileVersion",
+        "name",
+        "packages",
+        "requires",
+        "version"
+      ]
+    },
+    {
       "path": "package.json",
       "kind": "json",
-      "size": 732,
-      "lineCount": 30,
+      "size": 1084,
+      "lineCount": 33,
       "signals": [
         "package-manifest",
         "config"
@@ -982,7 +773,7 @@
         {
           "name": "vitest",
           "section": "devDependencies",
-          "version": "^3.2.4"
+          "version": "^4.1.12"
         }
       ],
       "routes": [],
@@ -990,6 +781,7 @@
       "topLevelKeys": [
         "devDependencies",
         "engines",
+        "license",
         "name",
         "private",
         "scripts",
@@ -999,15 +791,21 @@
       ]
     },
     {
-      "path": "packages/cli/package.json",
+      "path": "packages/app/package.json",
       "kind": "json",
-      "size": 366,
-      "lineCount": 21,
+      "size": 391,
+      "lineCount": 20,
       "signals": [
         "package-manifest",
+        "route-candidate",
         "config"
       ],
       "dependencies": [
+        {
+          "name": "@dyknow/cloud-shared",
+          "section": "dependencies",
+          "version": "file:../cloud-shared"
+        },
         {
           "name": "@dyknow/core",
           "section": "dependencies",
@@ -1017,22 +815,238 @@
       "routes": [],
       "headings": [],
       "topLevelKeys": [
-        "bin",
         "dependencies",
         "exports",
         "files",
         "main",
         "name",
+        "private",
         "type",
         "types",
         "version"
       ]
     },
     {
+      "path": "packages/app/src/audit.ts",
+      "kind": "typescript",
+      "size": 4816,
+      "lineCount": 163,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/commit-service.ts",
+      "kind": "typescript",
+      "size": 9910,
+      "lineCount": 365,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/diff-service.ts",
+      "kind": "typescript",
+      "size": 2828,
+      "lineCount": 108,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/index.ts",
+      "kind": "typescript",
+      "size": 424,
+      "lineCount": 13,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/log-service.ts",
+      "kind": "typescript",
+      "size": 9506,
+      "lineCount": 355,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/pr-service.ts",
+      "kind": "typescript",
+      "size": 8783,
+      "lineCount": 330,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/proposal-service.ts",
+      "kind": "typescript",
+      "size": 2486,
+      "lineCount": 105,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/review-service.ts",
+      "kind": "typescript",
+      "size": 14194,
+      "lineCount": 549,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/scan-service.ts",
+      "kind": "typescript",
+      "size": 25337,
+      "lineCount": 1001,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/security.ts",
+      "kind": "typescript",
+      "size": 8337,
+      "lineCount": 342,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/status-report-registry.ts",
+      "kind": "typescript",
+      "size": 3823,
+      "lineCount": 148,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/status-service.ts",
+      "kind": "typescript",
+      "size": 20179,
+      "lineCount": 732,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/app/src/update-service.ts",
+      "kind": "typescript",
+      "size": 7567,
+      "lineCount": 283,
+      "signals": [
+        "route-candidate",
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/cli/package.json",
+      "kind": "json",
+      "size": 767,
+      "lineCount": 31,
+      "signals": [
+        "package-manifest",
+        "config"
+      ],
+      "dependencies": [
+        {
+          "name": "esbuild",
+          "section": "devDependencies",
+          "version": "^0.28.1"
+        }
+      ],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": [
+        "bin",
+        "bugs",
+        "description",
+        "devDependencies",
+        "engines",
+        "files",
+        "homepage",
+        "license",
+        "name",
+        "repository",
+        "scripts",
+        "type",
+        "version"
+      ]
+    },
+    {
       "path": "packages/cli/src/audit.ts",
       "kind": "typescript",
-      "size": 3084,
-      "lineCount": 106,
+      "size": 3357,
+      "lineCount": 113,
       "signals": [
         "source-code"
       ],
@@ -1055,10 +1069,10 @@
       "topLevelKeys": []
     },
     {
-      "path": "packages/cli/src/commit.ts",
+      "path": "packages/cli/src/build-flags.ts",
       "kind": "typescript",
-      "size": 8499,
-      "lineCount": 335,
+      "size": 190,
+      "lineCount": 4,
       "signals": [
         "source-code"
       ],
@@ -1068,10 +1082,10 @@
       "topLevelKeys": []
     },
     {
-      "path": "packages/cli/src/demo-smoke.ts",
+      "path": "packages/cli/src/commit.ts",
       "kind": "typescript",
-      "size": 8725,
-      "lineCount": 318,
+      "size": 1340,
+      "lineCount": 63,
       "signals": [
         "source-code"
       ],
@@ -1083,8 +1097,8 @@
     {
       "path": "packages/cli/src/diff.ts",
       "kind": "typescript",
-      "size": 4349,
-      "lineCount": 170,
+      "size": 1415,
+      "lineCount": 68,
       "signals": [
         "source-code"
       ],
@@ -1096,8 +1110,21 @@
     {
       "path": "packages/cli/src/index.ts",
       "kind": "typescript",
-      "size": 21952,
-      "lineCount": 799,
+      "size": 28385,
+      "lineCount": 966,
+      "signals": [
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/cli/src/init-safety.ts",
+      "kind": "typescript",
+      "size": 1872,
+      "lineCount": 52,
       "signals": [
         "source-code"
       ],
@@ -1109,8 +1136,21 @@
     {
       "path": "packages/cli/src/log.ts",
       "kind": "typescript",
-      "size": 11896,
-      "lineCount": 441,
+      "size": 2369,
+      "lineCount": 106,
+      "signals": [
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/cli/src/monitor.ts",
+      "kind": "typescript",
+      "size": 3423,
+      "lineCount": 118,
       "signals": [
         "source-code"
       ],
@@ -1122,8 +1162,8 @@
     {
       "path": "packages/cli/src/pr.ts",
       "kind": "typescript",
-      "size": 9277,
-      "lineCount": 375,
+      "size": 2349,
+      "lineCount": 118,
       "signals": [
         "source-code"
       ],
@@ -1135,8 +1175,8 @@
     {
       "path": "packages/cli/src/review.ts",
       "kind": "typescript",
-      "size": 24401,
-      "lineCount": 976,
+      "size": 12335,
+      "lineCount": 511,
       "signals": [
         "source-code"
       ],
@@ -1148,8 +1188,8 @@
     {
       "path": "packages/cli/src/scan.ts",
       "kind": "typescript",
-      "size": 23312,
-      "lineCount": 893,
+      "size": 101,
+      "lineCount": 6,
       "signals": [
         "source-code"
       ],
@@ -1161,7 +1201,7 @@
     {
       "path": "packages/cli/src/security.ts",
       "kind": "typescript",
-      "size": 6730,
+      "size": 6465,
       "lineCount": 266,
       "signals": [
         "source-code"
@@ -1174,8 +1214,8 @@
     {
       "path": "packages/cli/src/status.ts",
       "kind": "typescript",
-      "size": 19610,
-      "lineCount": 717,
+      "size": 846,
+      "lineCount": 35,
       "signals": [
         "source-code"
       ],
@@ -1187,8 +1227,8 @@
     {
       "path": "packages/cli/src/update.ts",
       "kind": "typescript",
-      "size": 7842,
-      "lineCount": 313,
+      "size": 1466,
+      "lineCount": 70,
       "signals": [
         "source-code"
       ],
@@ -1196,171 +1236,12 @@
       "routes": [],
       "headings": [],
       "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/commit.test.ts",
-      "kind": "typescript",
-      "size": 12886,
-      "lineCount": 411,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/demo-smoke.test.ts",
-      "kind": "typescript",
-      "size": 5363,
-      "lineCount": 192,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/diff.test.ts",
-      "kind": "typescript",
-      "size": 6600,
-      "lineCount": 225,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/init.test.ts",
-      "kind": "typescript",
-      "size": 3160,
-      "lineCount": 117,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/log.test.ts",
-      "kind": "typescript",
-      "size": 30762,
-      "lineCount": 922,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/pr.test.ts",
-      "kind": "typescript",
-      "size": 31820,
-      "lineCount": 984,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/review.test.ts",
-      "kind": "typescript",
-      "size": 30473,
-      "lineCount": 960,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/scan.test.ts",
-      "kind": "typescript",
-      "size": 15883,
-      "lineCount": 527,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [
-        {
-          "framework": "express",
-          "kind": "api",
-          "path": "/users",
-          "handler": "packages/cli/test/scan.test.ts",
-          "methods": [
-            "GET",
-            "POST"
-          ]
-        }
-      ],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/status.test.ts",
-      "kind": "typescript",
-      "size": 5228,
-      "lineCount": 162,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/test/update.test.ts",
-      "kind": "typescript",
-      "size": 13177,
-      "lineCount": 442,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/cli/tsconfig.json",
-      "kind": "json",
-      "size": 248,
-      "lineCount": 15,
-      "signals": [
-        "config"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": [
-        "compilerOptions",
-        "extends",
-        "include",
-        "references"
-      ]
     },
     {
       "path": "packages/core/package.json",
       "kind": "json",
-      "size": 307,
-      "lineCount": 18,
+      "size": 325,
+      "lineCount": 19,
       "signals": [
         "package-manifest",
         "config"
@@ -1369,7 +1250,7 @@
         {
           "name": "zod",
           "section": "dependencies",
-          "version": "^3.24.4"
+          "version": "^4.6.7"
         }
       ],
       "routes": [],
@@ -1380,6 +1261,7 @@
         "files",
         "main",
         "name",
+        "private",
         "type",
         "types",
         "version"
@@ -1388,8 +1270,8 @@
     {
       "path": "packages/core/src/config-schema.ts",
       "kind": "typescript",
-      "size": 5432,
-      "lineCount": 220,
+      "size": 6026,
+      "lineCount": 252,
       "signals": [
         "config",
         "source-code"
@@ -1402,8 +1284,8 @@
     {
       "path": "packages/core/src/config.ts",
       "kind": "typescript",
-      "size": 12048,
-      "lineCount": 448,
+      "size": 13301,
+      "lineCount": 511,
       "signals": [
         "config",
         "source-code"
@@ -1416,8 +1298,8 @@
     {
       "path": "packages/core/src/contracts.ts",
       "kind": "typescript",
-      "size": 8282,
-      "lineCount": 295,
+      "size": 9022,
+      "lineCount": 311,
       "signals": [
         "source-code"
       ],
@@ -1429,8 +1311,21 @@
     {
       "path": "packages/core/src/index.ts",
       "kind": "typescript",
-      "size": 274,
-      "lineCount": 9,
+      "size": 304,
+      "lineCount": 10,
+      "signals": [
+        "source-code"
+      ],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "packages/core/src/monitor.ts",
+      "kind": "typescript",
+      "size": 4939,
+      "lineCount": 164,
       "signals": [
         "source-code"
       ],
@@ -1442,8 +1337,8 @@
     {
       "path": "packages/core/src/output-templates.ts",
       "kind": "typescript",
-      "size": 14142,
-      "lineCount": 421,
+      "size": 14485,
+      "lineCount": 437,
       "signals": [
         "source-code"
       ],
@@ -1468,7 +1363,7 @@
     {
       "path": "packages/core/src/repo-map.ts",
       "kind": "typescript",
-      "size": 2673,
+      "size": 2627,
       "lineCount": 92,
       "signals": [
         "source-code"
@@ -1481,8 +1376,8 @@
     {
       "path": "packages/core/src/update-runner.ts",
       "kind": "typescript",
-      "size": 20726,
-      "lineCount": 674,
+      "size": 21371,
+      "lineCount": 697,
       "signals": [
         "source-code"
       ],
@@ -1505,217 +1400,33 @@
       "topLevelKeys": []
     },
     {
-      "path": "packages/core/test/config-schema.test.ts",
-      "kind": "typescript",
-      "size": 1844,
-      "lineCount": 53,
-      "signals": [
-        "config",
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/test/config.test.ts",
-      "kind": "typescript",
-      "size": 6492,
-      "lineCount": 230,
-      "signals": [
-        "config",
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/test/contracts.test.ts",
-      "kind": "typescript",
-      "size": 4042,
-      "lineCount": 137,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/test/output-templates.test.ts",
-      "kind": "typescript",
-      "size": 11579,
-      "lineCount": 330,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/test/repo-diff.test.ts",
-      "kind": "typescript",
-      "size": 4535,
-      "lineCount": 168,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/test/repo-map.test.ts",
-      "kind": "typescript",
-      "size": 704,
-      "lineCount": 28,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/test/update-runner.test.ts",
-      "kind": "typescript",
-      "size": 13224,
-      "lineCount": 474,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/test/update-templates.test.ts",
-      "kind": "typescript",
-      "size": 646,
-      "lineCount": 22,
-      "signals": [
-        "source-code"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/core/tsconfig.json",
+      "path": "packages/mcp-server/package.json",
       "kind": "json",
-      "size": 189,
-      "lineCount": 10,
-      "signals": [
-        "config"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": [
-        "compilerOptions",
-        "extends",
-        "include"
-      ]
-    },
-    {
-      "path": "packages/vscode-extension/LICENSE",
-      "kind": "plaintext",
-      "size": 261,
-      "lineCount": 9,
-      "signals": [],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/vscode-extension/README.md",
-      "kind": "markdown",
-      "size": 203,
-      "lineCount": 5,
-      "signals": [
-        "documentation"
-      ],
-      "dependencies": [],
-      "routes": [],
-      "headings": [
-        "DyKnow for VS Code"
-      ],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/vscode-extension/dyknow-0.1.0.vsix",
-      "kind": "unknown",
-      "size": 40087,
-      "lineCount": 0,
-      "signals": [],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/vscode-extension/esbuild.mjs",
-      "kind": "unknown",
-      "size": 699,
-      "lineCount": 0,
-      "signals": [],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/vscode-extension/package.json",
-      "kind": "json",
-      "size": 13524,
-      "lineCount": 430,
+      "size": 793,
+      "lineCount": 31,
       "signals": [
         "package-manifest",
         "config"
       ],
       "dependencies": [
         {
-          "name": "@types/vscode",
-          "section": "devDependencies",
-          "version": "^1.100.0"
-        },
-        {
-          "name": "@vscode/vsce",
-          "section": "devDependencies",
-          "version": "^3.9.1"
-        },
-        {
           "name": "esbuild",
           "section": "devDependencies",
-          "version": "^0.27.7"
+          "version": "^0.28.1"
         }
       ],
       "routes": [],
       "headings": [],
       "topLevelKeys": [
-        "activationEvents",
-        "categories",
-        "contributes",
+        "bin",
+        "bugs",
         "description",
         "devDependencies",
-        "displayName",
         "engines",
+        "files",
+        "homepage",
         "license",
-        "main",
         "name",
-        "private",
-        "publisher",
         "repository",
         "scripts",
         "type",
@@ -1723,21 +1434,10 @@
       ]
     },
     {
-      "path": "packages/vscode-extension/scripts/phase2-acceptance.mjs",
-      "kind": "unknown",
-      "size": 5697,
-      "lineCount": 0,
-      "signals": [],
-      "dependencies": [],
-      "routes": [],
-      "headings": [],
-      "topLevelKeys": []
-    },
-    {
-      "path": "packages/vscode-extension/src/extension.ts",
+      "path": "packages/mcp-server/src/bin.ts",
       "kind": "typescript",
-      "size": 53530,
-      "lineCount": 1872,
+      "size": 115,
+      "lineCount": 8,
       "signals": [
         "source-code"
       ],
@@ -1747,29 +1447,46 @@
       "topLevelKeys": []
     },
     {
-      "path": "packages/vscode-extension/tsconfig.json",
-      "kind": "json",
-      "size": 560,
-      "lineCount": 23,
+      "path": "packages/mcp-server/src/server.ts",
+      "kind": "typescript",
+      "size": 22986,
+      "lineCount": 891,
       "signals": [
-        "config"
+        "source-code"
       ],
       "dependencies": [],
       "routes": [],
       "headings": [],
-      "topLevelKeys": [
-        "compilerOptions",
-        "include"
-      ]
+      "topLevelKeys": []
     },
     {
-      "path": "packages/vscode-extension/tsconfig.tsbuildinfo",
+      "path": "scripts/build-local-binary.mjs",
       "kind": "unknown",
-      "size": 31452,
+      "size": 3370,
       "lineCount": 0,
-      "signals": [
-        "config"
-      ],
+      "signals": [],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "scripts/packaged-install-smoke.mjs",
+      "kind": "unknown",
+      "size": 10414,
+      "lineCount": 0,
+      "signals": [],
+      "dependencies": [],
+      "routes": [],
+      "headings": [],
+      "topLevelKeys": []
+    },
+    {
+      "path": "scripts/quickstart-smoke.mjs",
+      "kind": "unknown",
+      "size": 4550,
+      "lineCount": 0,
+      "signals": [],
       "dependencies": [],
       "routes": [],
       "headings": [],
@@ -1778,8 +1495,8 @@
     {
       "path": "tsconfig.base.json",
       "kind": "json",
-      "size": 551,
-      "lineCount": 24,
+      "size": 738,
+      "lineCount": 27,
       "signals": [
         "config"
       ],
@@ -1793,8 +1510,8 @@
     {
       "path": "tsconfig.json",
       "kind": "json",
-      "size": 359,
-      "lineCount": 15,
+      "size": 556,
+      "lineCount": 27,
       "signals": [
         "config"
       ],
@@ -1805,13 +1522,7 @@
     }
   ],
   "outputPath": "docs/dyknow/.state/repo-map.json",
-  "rootPath": "C:\\DEV\\DyKnow",
-  "scannedAt": "2026-05-28T01:09:06.206Z",
-  "warnings": [
-    {
-      "code": "secret-pattern",
-      "message": "Potential sensitive content detected by credential-assignment.",
-      "path": "packages/core/test/update-runner.test.ts"
-    }
-  ]
+  "rootPath": "/home/nikhil/dev/DyKnow-dy7",
+  "scannedAt": "2026-12-18T00:07:40.718Z",
+  "warnings": []
 }

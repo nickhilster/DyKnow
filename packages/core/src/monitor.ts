@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 import { type AuditLogEntry, AuditLogEntrySchema } from "./contracts.js";
+import { RepoMapDiffSchema } from "./repo-diff.js";
 import { UpdateDraftBatchSchema } from "./update-runner.js";
 
 export interface StalenessReport {
@@ -19,8 +20,11 @@ export interface ProposalMetrics {
 export interface HealthReport {
   isHealthy: boolean;
   lastRunTimestamp: string | null;
+  lastAuditEventTimestamp: string | null;
   stalenessDurationHours: number | null;
   unreviewedProposalCount: number;
+  affectedPageCount: number;
+  addedWarningCount: number;
   warningLevel: "ok" | "warning" | "critical";
   timestamp: string;
 }
@@ -114,28 +118,45 @@ export async function countUnreviewedProposals(
  */
 export async function generateHealthReport(options: {
   auditLogPath: string;
+  repoDiffPath: string;
   proposalsPath?: string;
   stalenessThresholdHours?: number;
   warningThresholdHours?: number;
 }): Promise<HealthReport> {
   const stalenessThreshold = options.stalenessThresholdHours ?? 24;
   const warningThreshold = options.warningThresholdHours ?? 12;
-  const lastRunTimestamp = await getLastRunTimestamp(options.auditLogPath);
+  const diffContent = await readOptional(options.repoDiffPath);
+  const repoDiff = diffContent
+    ? RepoMapDiffSchema.parse(JSON.parse(diffContent))
+    : null;
+  const lastRunTimestamp = repoDiff?.currentScannedAt ?? null;
+  const lastAuditEventTimestamp = await getLastRunTimestamp(
+    options.auditLogPath,
+  );
   const staleness = checkStaleness(lastRunTimestamp, stalenessThreshold);
   const unreviewedProposalCount = options.proposalsPath
     ? await countUnreviewedProposals(options.proposalsPath)
     : 0;
+  const affectedPageCount = repoDiff?.affectedPages.length ?? 0;
+  const addedWarningCount = repoDiff?.summary.addedWarnings ?? 0;
+  const hasPendingDrift = affectedPageCount > 0 || addedWarningCount > 0;
   const warningLevel = staleness.isStale
     ? "critical"
     : (staleness.stalenessDurationHours ?? 0) > warningThreshold ||
-        unreviewedProposalCount > 0
+        unreviewedProposalCount > 0 ||
+        hasPendingDrift
       ? "warning"
       : "ok";
+
   return {
-    isHealthy: !staleness.isStale && unreviewedProposalCount === 0,
-    lastRunTimestamp: staleness.lastRunTimestamp,
+    isHealthy:
+      !staleness.isStale && unreviewedProposalCount === 0 && !hasPendingDrift,
+    lastRunTimestamp,
+    lastAuditEventTimestamp,
     stalenessDurationHours: staleness.stalenessDurationHours,
     unreviewedProposalCount,
+    affectedPageCount,
+    addedWarningCount,
     warningLevel,
     timestamp: new Date().toISOString(),
   };

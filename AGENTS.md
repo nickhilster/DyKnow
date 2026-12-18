@@ -19,6 +19,7 @@ sources:
   - packages/cli/src/log.ts
   - packages/core/src/contracts.ts
   - packages/core/src/config.ts
+  - packages/core/src/monitor.ts
   - packages/core/src/repo-diff.ts
   - packages/core/src/repo-map.ts
   - packages/core/src/update-runner.ts
@@ -35,9 +36,11 @@ sources:
   - packages/cli/src/pr.ts
   - packages/cli/src/review.ts
   - packages/cli/src/scan.ts
+  - packages/cli/src/monitor.ts
   - packages/cli/src/status.ts
   - packages/cli/src/update.ts
-last_reviewed: 2026-12-13
+  - .github/workflows/dyknow-drift-check.yml
+last_reviewed: 2026-12-17
 confidence: high
 ---
 
@@ -45,11 +48,11 @@ confidence: high
 
 This repository is the working concept, documentation hub, and bootstrap implementation workspace for **DyKnow** — a local-first system for maintaining source-backed Dynamic Knowledge Pages. The current product target is DyKnow Local; DyKnow Cloud remains a separate local-only prototype and is not a deployable or released service.
 
-The repo now contains the founding whitepaper, a wiki of source-backed pages, a TypeScript/npm workspace for DyKnow Local shared contracts, a reusable application layer, and working `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow commit`, and `dyknow pr` commands that generate the repo-local config, repo-map and repo-diff snapshots, draft update proposals, persist review decisions, pretty-print recent audit entries across committed and git-local runtime audit files, generate an HTML status report, and publish approved changes into reviewable branches. The repo also now includes a stdio MCP server for agent-native clients across both read and mutation flows.
+The repo now contains the founding whitepaper, a wiki of source-backed pages, a TypeScript/npm workspace for DyKnow Local shared contracts, a reusable application layer, and working `dyknow init`, `dyknow scan`, `dyknow diff`, `dyknow update`, `dyknow review`, `dyknow log`, `dyknow status`, `dyknow monitor`, `dyknow commit`, and `dyknow pr` commands that generate the repo-local config, repo-map and repo-diff snapshots, draft update proposals, persist review decisions, report read-only drift health, pretty-print recent audit entries across committed and git-local runtime audit files, generate an HTML status report, and publish approved changes into reviewable branches. The repo also includes a stdio MCP server for agent-native clients across read and mutation flows.
 
 ## Release scope and qualification
 
-The initial Local 0.1 boundary and host verification tiers are recorded in [docs/release-scope.md](docs/release-scope.md). Treat Hermes and Codex as first-party connector targets, ChatGPT web as a target gated on its remote/tunnel security and operations design, and other MCP clients as unverified until a dated real-client receipt exists. Dogfood is the final integrated qualification after implementation and per-client tests; do not use it as a substitute for those tests. Do not publish packages, deploy a remote service, submit marketplace listings, or announce a release without separate operator authorization.
+The initial Local 0.1 boundary and host verification tiers are recorded in [docs/release-scope.md](docs/release-scope.md). Treat Hermes Agent and Codex as first-party connector targets, Claude Code as compatibility-only, ChatGPT web as unsupported for Local 0.1 pending a separate remote/tunnel security and operations design, and other MCP clients as unverified until a dated real-client receipt exists. Dogfood is the final integrated qualification after implementation and per-client tests; do not use it as a substitute for those tests. Do not publish packages, deploy a remote service, submit marketplace listings, or announce a release without separate operator authorization.
 
 ## Product purpose
 
@@ -67,7 +70,7 @@ Build a knowledge maintenance system that:
 │   ├── agents/                    Workspace Copilot agents for docs maintenance and Local build work.
 │   ├── instructions/              File-specific Copilot instructions for wiki, trust, and Phase 0 work.
 │   ├── skills/                    On-demand Copilot skills for page maintenance and build slicing.
-│   └── workflows/                 CI validation workflow.
+│   └── workflows/                 CI validation and scheduled drift-check workflows.
 ├── biome.json                     Formatter and linter config.
 ├── dyknow.config.json             Generated repo-local DyKnow config.
 ├── dyknow.config.schema.json      JSON Schema for the local config.
@@ -119,6 +122,7 @@ Build a knowledge maintenance system that:
   - `node packages/cli/dist/bin.js init --force --project-name DyKnow` — generate the repo-local config and schema after a build.
   - `node packages/cli/dist/bin.js scan` — build the repo map snapshot at `docs/dyknow/.state/repo-map.json` after a build.
   - `node packages/cli/dist/bin.js diff` — compare the current workspace against the saved repo-map snapshot, map deltas to affected page IDs via configured source patterns, and write `docs/dyknow/.state/repo-diff.json` after a build.
+  - `node packages/cli/dist/bin.js monitor status|health|config` — report scan age and pending drift from current diff, proposal, and audit artifacts after a build; monitoring does not approve or publish.
   - `node packages/cli/dist/bin.js update` — read `docs/dyknow/.state/repo-diff.json`, draft proposals for affected pages through either the local built-in generator path or the BYO provider path, and write `docs/dyknow/.state/update-proposals.json` after a build.
   - `node packages/mcp-server/dist/bin.js` — run the stdio MCP server for agent-native IDE and desktop clients after a build.
   - `node packages/cli/dist/bin.js review --approve --page <page-id>` — persist approval, rejection, escalation, one edited proposal text, one editor-driven edited proposal text, an explicit skip, a targeted regenerate, or an interactive walkthrough back into `docs/dyknow/.state/update-proposals.json` after a build while appending review-action audit entries to `docs/dyknow/.state/audit-log.jsonl`.
@@ -132,6 +136,7 @@ Build a knowledge maintenance system that:
   - `dyknow init` — create `dyknow.config.json` and `dyknow.config.schema.json`, with optional interactive prompts and stack-aware source defaults
   - `dyknow scan` — build repo map at `docs/dyknow/.state/repo-map.json`
   - `dyknow diff` — compare the current workspace to the saved repo map, identify affected pages, and write `docs/dyknow/.state/repo-diff.json`
+  - `dyknow monitor status|health|config` — report staleness and pending drift without approving or publishing; health exits non-zero for stale scans, unreviewed proposals, affected pages, or new source warnings
   - `dyknow update` — draft update proposals at `docs/dyknow/.state/update-proposals.json`
   - `dyknow-mcp` — expose the MCP workflow for `scan`, `diff`, `update`, `list_proposals`, `get_proposal`, `review_proposal`, `log`, `status`, `commit`, and `open_pr`
   - `dyknow review` — persist approval, rejection, escalation, one edited proposal text, one editor-driven edited proposal text, an explicit skip, or a targeted regenerate in `docs/dyknow/.state/update-proposals.json`

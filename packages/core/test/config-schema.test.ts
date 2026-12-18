@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -30,6 +32,18 @@ describe("DyKnow config schema helpers", () => {
     expect(schema.properties.dependencyPolicy.properties).toHaveProperty(
       "deny",
     );
+    expect(schema.properties.monitoring.properties).toEqual({
+      stalenessThresholdHours: {
+        type: "integer",
+        minimum: 1,
+        default: 24,
+      },
+      warningThresholdHours: {
+        type: "integer",
+        minimum: 1,
+        default: 12,
+      },
+    });
   });
 
   it("renders a config file that points at the local schema", () => {
@@ -45,10 +59,17 @@ describe("DyKnow config schema helpers", () => {
     expect(parsed.cloud).toEqual({});
   });
 
-  it("renders the JSON schema as parseable JSON text", () => {
+  it("renders the checked-in JSON schema as parseable, current text", async () => {
     const rendered = renderDyknowConfigJsonSchema();
     const parsed = JSON.parse(rendered) as { title: string };
+    const checkedIn = JSON.parse(
+      await readFile(
+        new URL("../../../dyknow.config.schema.json", import.meta.url),
+        "utf8",
+      ),
+    );
 
     expect(parsed.title).toBe("DyKnow Config");
+    expect(checkedIn).toEqual(JSON.parse(rendered));
   });
 });

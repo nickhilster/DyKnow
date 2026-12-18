@@ -25,7 +25,6 @@ export const DEPENDENCY_POLICY_PACKAGE_PATTERN =
 export const MonitoringConfigSchema = z.object({
   stalenessThresholdHours: z.number().int().positive().default(24),
   warningThresholdHours: z.number().int().positive().default(12),
-  criticalThresholdHours: z.number().int().positive().default(36),
 });
 
 export const LlmProviderSchema = z.enum(["local", "byo-key", "vendor-hosted"]);

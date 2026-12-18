@@ -11,6 +11,37 @@ import {
   readAuditLog,
 } from "../src/monitor.js";
 
+async function writeRepoDiff(testDir: string, currentScannedAt: string) {
+  const repoDiffPath = join(testDir, "repo-diff.json");
+  await writeFile(
+    repoDiffPath,
+    JSON.stringify({
+      comparedAt: currentScannedAt,
+      rootPath: testDir,
+      configPath: "dyknow.config.json",
+      baseSnapshotPath: "docs/dyknow/.state/repo-map.json",
+      outputPath: "docs/dyknow/.state/repo-diff.json",
+      previousScannedAt: currentScannedAt,
+      currentScannedAt,
+      addedFiles: [],
+      changedFiles: [],
+      removedFiles: [],
+      addedWarnings: [],
+      removedWarnings: [],
+      affectedPages: [],
+      summary: {
+        addedFiles: 0,
+        changedFiles: 0,
+        removedFiles: 0,
+        addedWarnings: 0,
+        removedWarnings: 0,
+      },
+    }),
+    "utf8",
+  );
+  return repoDiffPath;
+}
+
 describe("Core Monitor Module", () => {
   let testDir: string;
 
@@ -171,9 +202,11 @@ describe("Core Monitor Module", () => {
       })}\n`;
 
       await writeFile(logPath, content, "utf8");
+      const repoDiffPath = await writeRepoDiff(testDir, now);
 
       const report = await generateHealthReport({
         auditLogPath: logPath,
+        repoDiffPath,
         stalenessThresholdHours: 24,
       });
 
@@ -197,9 +230,11 @@ describe("Core Monitor Module", () => {
       })}\n`;
 
       await writeFile(logPath, content, "utf8");
+      const repoDiffPath = await writeRepoDiff(testDir, twoHoursAgo);
 
       const report = await generateHealthReport({
         auditLogPath: logPath,
+        repoDiffPath,
         stalenessThresholdHours: 1,
       });
 
@@ -223,9 +258,11 @@ describe("Core Monitor Module", () => {
       })}\n`;
 
       await writeFile(logPath, content, "utf8");
+      const repoDiffPath = await writeRepoDiff(testDir, thirteenHoursAgo);
 
       const report = await generateHealthReport({
         auditLogPath: logPath,
+        repoDiffPath,
         stalenessThresholdHours: 24,
         warningThresholdHours: 12,
       });
